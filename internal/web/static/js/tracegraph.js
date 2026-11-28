@@ -104,6 +104,8 @@ export function traceStyle(p) {
     { selector: 'edge.tuple-on', style: {
       label: 'data(tuple)', 'font-size': 9.5, color: p.fg, 'text-background-color': p.bg, 'text-background-opacity': 1, 'text-max-width': 360, 'z-index': 30,
     } },
+    // The edge the replay just followed: dashed in the accent (moving while playing, see Player.walk).
+    { selector: 'edge.walking', style: { 'line-style': 'dashed', 'line-dash-pattern': [8, 5], width: 3, 'line-color': p.accent, 'target-arrow-color': p.accent, 'z-index': 40, opacity: 1 } },
     { selector: 'node.visiting', style: { 'overlay-color': p.accent, 'overlay-opacity': 0.25, 'overlay-padding': 8, opacity: 1 } },
     { selector: 'node:selected', style: { 'overlay-color': p.accent, 'overlay-opacity': 0.18, 'overlay-padding': 6 } },
     { selector: '.hl', style: { 'overlay-color': p.accent, 'overlay-opacity': 0.22, 'overlay-padding': 6 } },

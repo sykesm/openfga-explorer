@@ -1257,3 +1257,42 @@ func TestBrowserCheckNodeToStep(t *testing.T) {
 	}
 	b.checkClean("node to step")
 }
+
+// TestBrowserCheckWalkingEdge: the replay marks the edge it just followed
+// (into the node being evaluated), one at a time; its dashes move while
+// playing, but not with reduced motion; finishing clears it.
+func TestBrowserCheckWalkingEdge(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.run(emulation.SetEmulatedMedia().WithFeatures([]*emulation.MediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}))
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
+		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
+	b.waitFor("graph", `document.querySelector('#trace-canvas')?._cyreg?.cy?.nodes().length > 0`)
+	b.settled()
+	const cy = `document.querySelector('#trace-canvas')._cyreg.cy`
+	// Stepping: one walking edge, into the node being evaluated.
+	b.run(chromedp.Evaluate(`document.querySelector('.player [data-act="final"]').click()`, nil))
+	for range 3 {
+		b.run(chromedp.Click(`.player [data-act="step"]`, chromedp.ByQuery))
+	}
+	if got := eval[string](b, `(() => { const c = `+cy+`, w = c.edges('.walking'); return w.length + ' ' + (w.length === 1 && w.target().same(c.nodes('.visiting'))); })()`); got != "1 true" {
+		t.Errorf("walking edges while stepping (count, into the node evaluated): %q", got)
+	}
+	// Playing: the dashes move.
+	const offset = cy + `.edges('.walking').style('line-dash-offset')`
+	b.run(chromedp.Evaluate(`localStorage.setItem('fgax.speed', '1'); document.querySelector('.player [data-act="speed"]').value = 1; document.querySelector('.player [data-act="speed"]').dispatchEvent(new Event('input')); document.querySelector('.player [data-act="play"]').click()`, nil))
+	b.waitFor("moving dashes", cy+`.edges('.walking').length === 1 && parseFloat(`+offset+`) !== 0`)
+	// Reduced motion: still marked, but the dashes stay put.
+	b.run(chromedp.Evaluate(`document.querySelector('.player [data-act="play"]').click()`, nil)) // pause
+	b.run(emulation.SetEmulatedMedia().WithFeatures([]*emulation.MediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}))
+	b.run(chromedp.Click(`.player [data-act="step"]`, chromedp.ByQuery), chromedp.Evaluate(`document.querySelector('.player [data-act="play"]').click()`, nil), chromedp.Sleep(400*time.Millisecond))
+	if got := eval[string](b, `(() => { const w = `+cy+`.edges('.walking'); return w.length ? String(parseFloat(w.style('line-dash-offset'))) : 'none'; })()`); got != "0" && got != "none" {
+		t.Errorf("with reduced motion the walking edge's dashes moved (offset %s)", got)
+	}
+	// Finishing clears it.
+	b.run(chromedp.Evaluate(`document.querySelector('.player [data-act="final"]').click()`, nil))
+	if n := eval[int](b, cy+`.edges('.walking').length`); n != 0 {
+		t.Errorf("%d walking edges after finishing", n)
+	}
+	b.checkClean("walking edge")
+}

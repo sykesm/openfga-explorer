@@ -122,6 +122,8 @@ export class Player {
     });
     /** The node lit as being evaluated, and its text trace lines marked current. */
     this.visiting = cy.collection();
+    /** The edge the walk followed to it (walk). */
+    this.walking = cy.collection();
     /** @type {Element[]} */
     this.cur = [];
     /** When the status line was last rewritten (it is a live region: not every tick). */
@@ -132,6 +134,7 @@ export class Player {
     this.flow.stop();
     this.cy.elements().addClass('pending').removeClass('visiting');
     this.visiting = this.cy.collection();
+    this.walk(null);
     this.cur = [];
     this.tree.classList.add('animating');
     $$('.tl', this.tree).forEach((l) => l.classList.remove('seen', 'cur'));
@@ -149,6 +152,7 @@ export class Player {
     const n = this.shown(s.node);
     switch (s.phase) {
       case 'enter':
+        this.walk(n, this.visiting);
         this.visiting.removeClass('visiting');
         n.removeClass('pending').addClass('visiting');
         this.visiting = n;
@@ -259,6 +263,20 @@ export class Player {
    * one batch, so a long walk (whose steps are due faster than frames) moves
    * several steps a frame instead of queuing timers it cannot keep up with.
    */
+  /**
+   * Marks the edge the walk followed to node n (from the node visited just
+   * before, else from any node already walked), clearing the last one; null
+   * clears it. While playing, its dashes move (see play).
+   * @param {any} n @param {any} [prev]
+   */
+  walk(n, prev) {
+    this.walking.removeClass('walking').removeStyle('line-dash-offset');
+    this.walking = this.cy.collection();
+    if (!n?.length) return;
+    const into = n.incomers('edge').filter((/** @type {any} */ e) => !e.source().hasClass('pending'));
+    const from = prev?.length ? into.filter((/** @type {any} */ e) => e.source().same(prev)) : this.cy.collection();
+    this.walking = (from.length ? from : into).first().addClass('walking');
+  }
   play() {
     if (this.timer) { this.pause(); return; }
     if (this.i === 0 || this.i >= this.steps.length) this.reset();
@@ -276,6 +294,8 @@ export class Player {
           this.cy.endBatch();
         }
       }
+      // The edge being walked: its dashes move toward the node (not with reduced motion).
+      if (this.walking.length && !reducedMotion()) this.walking.style('line-dash-offset', -(now / 25) % 1000);
       this.timer = requestAnimationFrame(tick);
       this.update();
     };
@@ -315,6 +335,7 @@ export class Player {
   final() {
     this.pause();
     this.cy.elements().removeClass('pending visiting');
+    this.walk(null);
     this.tree.classList.remove('animating');
     $$('.tl.cur', this.tree).forEach((l) => l.classList.remove('cur'));
     this.visiting = this.cy.collection();
