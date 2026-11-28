@@ -100,7 +100,8 @@
       </div>
     </details>
   </div>
-  <p class="headline">{{trimVerdict .Explanation.Headline}}</p>
+  {{/* The answer, then why on a line of its own (the dash stays in the text, for Copy and screen readers). */}}
+  <p class="headline">{{.Headline}}{{with .Because}}<span class="because"><span class="sr-only"> — </span>{{.}}</span>{{end}}</p>
   <p class="opt-help" id="h-calls" hidden><b>Tuples read and calls</b>: the walk made {{$t.ReadCalls}} Read call{{if ne $t.ReadCalls 1}}s{{end}}, which returned {{$t.TuplesRead}} tuple{{if ne $t.TuplesRead 1}}s{{end}}{{if $t.CachedReads}}.
     {{$t.CachedReads}} of those calls ({{$t.TuplesCached}} tuple{{if ne $t.TuplesCached 1}}s{{end}}) were answered by the explorer's own read cache, which keeps a page for {{.CacheTTL}} so that related checks don't re-read the same tuples;
     {{sub $t.TuplesRead $t.TuplesCached}} came from the store. Choose “higher consistency” to skip the cache.

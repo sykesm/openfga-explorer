@@ -1387,3 +1387,22 @@ func TestBrowserCheckReplayFollows(t *testing.T) {
 	}
 	b.checkClean("replay follows")
 }
+
+// TestBrowserCheckHeadlineBecause: under the verdict, what follows the
+// headline's dash is on a line of its own, across the box; the text still
+// reads with the dash (Copy, screen readers).
+func TestBrowserCheckHeadlineBecause(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
+		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
+	b.waitFor("headline", `document.querySelector('.verdict .headline .because')`)
+	got := eval[string](b, `(() => { const h = document.querySelector('.verdict .headline'), w = h.querySelector('.because');
+		const first = document.createRange(); first.selectNodeContents(h.firstChild);
+		return [w.getBoundingClientRect().top >= first.getBoundingClientRect().bottom - 1, h.textContent.includes(' — '),
+			Math.abs(w.getBoundingClientRect().width - h.getBoundingClientRect().width) <= 1].join(' '); })()`)
+	if got != "true true true" {
+		t.Errorf("headline (why on its own line | dash in the text | across the box): %q", got)
+	}
+	b.checkClean("headline")
+}
