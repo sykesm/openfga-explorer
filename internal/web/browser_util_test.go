@@ -153,3 +153,16 @@ func (b *browser) key(sel string, keys string) {
 	b.t.Helper()
 	b.run(chromedp.SendKeys(sel, keys, chromedp.ByQuery))
 }
+
+// contrastJS defines, for the browser-side contrast checks:
+// rgb(color) → [r, g, b] for any CSS color (a canvas parses it),
+// lum([r, g, b]) the WCAG relative luminance, and ratio(a, b) the WCAG
+// contrast ratio of two [r, g, b] colors.
+const contrastJS = `
+  const contrastCtx = document.createElement('canvas').getContext('2d');
+  const rgb = (c) => { contrastCtx.fillStyle = '#000'; contrastCtx.fillStyle = c; const v = contrastCtx.fillStyle;
+    return v.startsWith('#') ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : v.match(/[\d.]+/g).slice(0, 3).map(Number); };
+  const lum = (c) => { const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const l = [lum(a), lum(b)].sort((x, y) => y - x); return (l[0] + 0.05) / (l[1] + 0.05); };
+`

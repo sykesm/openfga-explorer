@@ -108,32 +108,27 @@ func TestBrowserCheck(t *testing.T) {
 // element's computed color, composited with its opacities onto the panel,
 // as a WCAG contrast ratio. It returns the worst label and line ratios for
 // skipped and dimmed (off-path) elements.
-const graphContrastJS = `(() => {
+const graphContrastJS = `(() => {` + contrastJS + `
   const cy = document.querySelector('#trace-canvas')._cyreg.cy;
-  const ctx = document.createElement('canvas').getContext('2d');
-  const rgb = (c) => { ctx.fillStyle = '#000'; ctx.fillStyle = c; const v = ctx.fillStyle;
-    return v.startsWith('#') ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : v.match(/[\d.]+/g).slice(0, 3).map(Number); };
-  const lum = (c) => { const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const panel = rgb(getComputedStyle(document.documentElement).getPropertyValue('--panel').trim());
-  const shown = (fg, a) => fg.map((v, i) => v * a + panel[i] * (1 - a));
-  const ratio = (fg, a) => { const l = [lum(shown(fg, a)), lum(panel)].sort((x, y) => y - x); return (l[0] + 0.05) / (l[1] + 0.05); };
+  // fg drawn at opacity a over the panel, against the panel.
+  const onPanel = (fg, a) => ratio(fg.map((v, i) => v * a + panel[i] * (1 - a)), panel);
   const worst = { skippedLabel: 99, skippedBorder: 99, dimLabel: 99, dimLine: 99, dimBorder: 99, stepDimLabel: 99, stepDimLine: 99, stepDimBorder: 99 };
   const take = (k, v) => { worst[k] = Math.min(worst[k], v); };
   cy.nodes(':visible').forEach((n) => {
     const op = n.effectiveOpacity();
-    const label = ratio(rgb(n.style('color')), op * +n.style('text-opacity'));
+    const label = onPanel(rgb(n.style('color')), op * +n.style('text-opacity'));
     if (n.hasClass('skipped')) {
       take('skippedLabel', label);
-      take('skippedBorder', ratio(rgb(n.style('border-color')), op * +n.style('border-opacity')));
+      take('skippedBorder', onPanel(rgb(n.style('border-color')), op * +n.style('border-opacity')));
     }
-    const border = ratio(rgb(n.style('border-color')), op * +n.style('border-opacity'));
+    const border = onPanel(rgb(n.style('border-color')), op * +n.style('border-opacity'));
     if (n.hasClass('dim')) { take('dimLabel', label); take('dimBorder', border); }
     if (n.hasClass('step-dim')) { take('stepDimLabel', label); take('stepDimBorder', border); }
   });
   cy.edges(':visible').forEach((e) => {
-    if (e.hasClass('dim')) take('dimLine', ratio(rgb(e.style('line-color')), e.effectiveOpacity()));
-    if (e.hasClass('step-dim')) take('stepDimLine', ratio(rgb(e.style('line-color')), e.effectiveOpacity()));
+    if (e.hasClass('dim')) take('dimLine', onPanel(rgb(e.style('line-color')), e.effectiveOpacity()));
+    if (e.hasClass('step-dim')) take('stepDimLine', onPanel(rgb(e.style('line-color')), e.effectiveOpacity()));
   });
   return worst;
 })()`
@@ -1118,14 +1113,11 @@ func TestBrowserCheckReadableZoom(t *testing.T) {
 // stepContrastJS measures the Why steps' highlights as painted: the text
 // color and the step's background composited onto the reading pane (a 1×1
 // canvas does the compositing), as WCAG contrast ratios.
-const stepContrastJS = `(() => {
+const stepContrastJS = `(() => {` + contrastJS + `
   const c = document.createElement('canvas'); c.width = c.height = 1;
   const x = c.getContext('2d', { willReadFrequently: true });
   const px = (layers) => { x.clearRect(0, 0, 1, 1); for (const l of layers) { x.fillStyle = '#000'; x.fillStyle = l; x.fillRect(0, 0, 1, 1); }
     const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; };
-  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const ratio = (a, b) => { const l = [lum(a), lum(b)].sort((p, q) => q - p); return (l[0] + 0.05) / (l[1] + 0.05); };
   const panel = getComputedStyle(document.querySelector('#inspector')).backgroundColor;
   const out = {};
   for (const cls of ['pointed', 'covers', 'pinned']) {

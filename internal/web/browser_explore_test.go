@@ -921,12 +921,7 @@ func TestBrowserTypeComboEnter(t *testing.T) {
 // fillContrastJS returns the contrast of a label on its fill: a graph node
 // (canvas + Cytoscape selector) or a page element (CSS selector alone).
 func fillContrastJS(canvas, sel string) string {
-	return fmt.Sprintf(`((canvas, sel) => {
-  const ctx = document.createElement('canvas').getContext('2d');
-  const rgb = (c) => { ctx.fillStyle = '#000'; ctx.fillStyle = c; const v = ctx.fillStyle;
-    return v.startsWith('#') ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : v.match(/[\d.]+/g).slice(0, 3).map(Number); };
-  const lum = (c) => { const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+	return fmt.Sprintf(`((canvas, sel) => {`+contrastJS+`
   let fg, bg;
   if (canvas) {
     const n = document.querySelector(canvas)?._cyreg?.cy?.nodes(sel)[0];
@@ -937,8 +932,7 @@ func fillContrastJS(canvas, sel string) string {
     if (!el) return 0;
     const s = getComputedStyle(el); fg = s.color; bg = s.backgroundColor;
   }
-  const l = [lum(rgb(fg)), lum(rgb(bg))].sort((a, b) => b - a);
-  return (l[0] + 0.05) / (l[1] + 0.05);
+  return ratio(rgb(fg), rgb(bg));
 })(%q, %q)`, canvas, sel)
 }
 
