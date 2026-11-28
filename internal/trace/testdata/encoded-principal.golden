@@ -73,5 +73,48 @@ groups ruled out: 0
 └─ ✗ [but not from org] blocked from org  — the user is not blocked of any org of document:doc-0001
    └─ ✗ [org document:doc-0001#org@organization:acme] organization:acme#blocked  — = [user] · no direct tuple grants access (type restrictions do not allow principal directly)
 
+markdown:
+**✓ Allowed**: can_view needs both viewer and “member from org”. principal:SVC%3ABUILD%23CI has both, and “but not blocked from org” does not apply.
+
+Why:
+1. principal:SVC%3ABUILD%23CI has member on group:platform
+2. so principal:SVC%3ABUILD%23CI has member on group:eng, granted to group:platform#member
+3. so principal:SVC%3ABUILD%23CI has viewer on folder:root, granted to group:eng#member
+4. so principal:SVC%3ABUILD%23CI has viewer on folder:engineering, through viewer on its parent folder:root
+5. so principal:SVC%3ABUILD%23CI has viewer on document:doc-0001, through viewer on its parent folder:engineering
+6. so principal:SVC%3ABUILD%23CI has member on organization:acme, granted to group:eng#member (from step 2)
+7. so principal:SVC%3ABUILD%23CI has “member from org” on document:doc-0001, through member on its org organization:acme
+8. so principal:SVC%3ABUILD%23CI has viewer and “member from org” on document:doc-0001 (from steps 5 and 7)
+9. so principal:SVC%3ABUILD%23CI has can_view on document:doc-0001: they do not have “blocked from org”, so “but not blocked from org” does not apply
+
+```text
+✓ document:doc-0001#can_view  — = (viewer and member from org) but not blocked from org · base is satisfied and the exclusion does not apply
+├─ ✓ [and] ∩ and  — every branch of the intersection is satisfied
+│  ├─ ✓ [computed] document:doc-0001#viewer  — = [user, user:*, group#member, user with non_expired_grant, user with in_office_network] or editor or viewer from parent · granted by viewer from parent
+│  │  ├─ · [not evaluated] [user, user:*, group#member, user with non_expired_grant, user with in_office_network]  — not needed: viewer from parent grants access (the server's Check confirmed which branch grants)
+│  │  ├─ · [not evaluated] editor  — not needed: viewer from parent grants access (the server's Check confirmed which branch grants) · the server's Check says this branch does not hold
+│  │  └─ ✓ [from parent] viewer from parent  — granted through parent
+│  │     └─ ✓ [parent document:doc-0001#parent@folder:engineering] folder:engineering#viewer  — = [user, user:*, group#member, user with non_expired_grant] or editor or viewer from parent · granted by viewer from parent
+│  │        ├─ · [not evaluated] [user, user:*, group#member, user with non_expired_grant]  — not needed: viewer from parent grants access (the server's Check confirmed which branch grants)
+│  │        ├─ · [not evaluated] editor  — not needed: viewer from parent grants access (the server's Check confirmed which branch grants) · the server's Check says this branch does not hold
+│  │        └─ ✓ [from parent] viewer from parent  — granted through parent
+│  │           └─ ✓ [parent folder:engineering#parent@folder:root] folder:root#viewer  — = [user, user:*, group#member, user with non_expired_grant] or editor or viewer from parent · granted by direct tuples
+│  │              ├─ ✓ [direct] direct [user, user:*, group#member, user with non_expired_grant]  — a direct tuple grants access · type restrictions do not allow principal directly
+│  │              │  └─ ✓ [viewer via #member folder:root#viewer@group:eng#member] group:eng#member  — = [user, principal, group#member] · a direct tuple grants access · no userset (group-style) edges among the first 100 tuples read; the rest were not read · no tuple group:eng#member@principal:SVC%3ABUILD%23CI · probe: user is member of 2 group object(s); 1 looked up
+│  │              │     └─ ✓ [member via #member group:eng#member@group:platform#member] group:platform#member  — = [user, principal, group#member] · a direct tuple grants access
+│  │              │        └─ ✓ [member group:platform#member@principal:SVC%3ABUILD%23CI] principal:SVC%3ABUILD%23CI  — the user
+│  │              ├─ · [not evaluated] editor  — an earlier branch already granted access · the server's Check says this branch does not hold
+│  │              └─ · [not evaluated] viewer from parent  — an earlier branch already granted access · the server's Check says this branch does not hold
+│  └─ ✓ [from org] member from org  — granted through org
+│     └─ ✓ [org document:doc-0001#org@organization:acme] organization:acme#member  — = [user, group#member] or admin · granted by direct tuples
+│        ├─ ✓ [direct] direct [user, group#member]  — a direct tuple grants access · type restrictions do not allow principal directly
+│        │  └─ ✓ [member via #member organization:acme#member@group:eng#member] group:eng#member  — evaluated above
+│        └─ · [not evaluated] admin  — an earlier branch already granted access · the server's Check says this branch does not hold
+└─ ✗ [but not from org] blocked from org  — the user is not blocked of any org of document:doc-0001
+   └─ ✗ [org document:doc-0001#org@organization:acme] organization:acme#blocked  — = [user] · no direct tuple grants access (type restrictions do not allow principal directly)
+```
+
+Permalink: https://explorer.example/check
+
 granting path: n1@0 e1 n2@1 e2 n3@2 e5 n4@3 e6 n5@4 e9 n6@5 e10 n7@6 e11 n8@7 e12 n9@5 e13 n11@6 e14 n13@7 e17 n20@2 e18 n21@3 e19 n22@4 e20
 elements: 48, steps: 53

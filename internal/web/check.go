@@ -188,9 +188,10 @@ type checkResult struct {
 	// UserType is the checked user's type, preselected.
 	Holders  []string
 	UserType string
-	// Explanation is the plain-language summary; Text the copyable trace.
+	// Explanation is the plain-language summary; Markdown the check for Copy
+	// (the page adds the permalink, which needs the address it is served at).
 	Explanation trace.Explanation
-	Text        string
+	Markdown    string
 	// Why is the explanation's steps, their evidence tied to the model.
 	Why []whyStep
 	// WhyDown is the same steps read top-down, from the object to the user.
@@ -517,7 +518,7 @@ func (s *Server) checkResult(tr *trace.Trace, run checkRun, m *schema.Model, bas
 		Gaps:       gaps,
 
 		Explanation: ex,
-		Text:        tr.Text(),
+		Markdown:    tr.Markdown(ex, ""),
 		Why:         whySteps(ex.Steps, m, links),
 		WhyDown:     whyDown(ex.Down(), m, links),
 		WhyFlat:     whyFlat(ex.DownFlat(), m, links),

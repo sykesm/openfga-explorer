@@ -99,17 +99,14 @@ function clearDetail(t) {
   $$('.tl.sel', t).forEach((l) => l.classList.remove('sel'));
 }
 
-/** @param {FgaTrace} t @param {HTMLButtonElement} btn */
+/**
+ * Copies the check as Markdown (rendered by the server, trace.Markdown) and
+ * adds the permalink, made absolute with the address the page is served at.
+ * @param {FgaTrace} t @param {HTMLButtonElement} btn
+ */
 function copyMarkdown(t, btn) {
-  const v = $('.verdict', t);
-  // The steps as numbered from the user up to the object, whatever reading is shown.
-  const facts = $$('.facts ol.steps[data-reading="up"] > li.step', t).map((li) => `${li.classList.contains('reason') ? '✗ ' : ''}${$('.ft', li)?.textContent.trim() || ''}`);
-  const md = [
-    `**${$('.big', v)?.textContent.trim() || ''}**: ${$('.why-lead', t)?.textContent.trim() || ''}`,
-    ...(facts.length ? ['', 'Why:', ...facts.map((f, i) => `${i + 1}. ${f}`)] : []),
-    '', '```text', $('#trace-plain', t)?.textContent.trim() || '', '```',
-    '', `Permalink: ${new URL($('.permalink', v)?.getAttribute('href') || '', location.href)}`,
-  ].join('\n');
+  const link = $('.verdict .permalink', t)?.getAttribute('href');
+  const md = ($('#trace-md', t)?.textContent.trim() || '') + (link ? `\n\nPermalink: ${new URL(link, location.href)}\n` : '\n');
   navigator.clipboard?.writeText(md).then(() => {
     const old = btn.textContent;
     btn.textContent = 'Copied';
@@ -481,7 +478,7 @@ function restoreView(t, cy, v, phase) {
  *                        live region), #trace-canvas (where the graph is
  *                        drawn) and #node-detail (the selected node's card)
  *   #trace-data          the graph as JSON (GraphData)
- *   #trace-plain         the text trace, for Copy
+ *   #trace-md            the check as Markdown, for Copy
  *
  * Methods: play(), step(), back(), clearDetail(), togglePanel(), fit().
  *

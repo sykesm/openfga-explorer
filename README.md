@@ -118,6 +118,7 @@ Explain a check from the terminal:
 ./bin/fgaexplorer trace --store $STORE --user user:mallory --relation can_view --object document:doc-0004
 ./bin/fgaexplorer trace ... --context '{"current_time":"2026-11-24T12:00:00Z"}' --all-paths
 ./bin/fgaexplorer trace ... --json     # Cytoscape elements + animation steps
+./bin/fgaexplorer trace ... --markdown # what the check page's Copy as Markdown gives
 ```
 
 ## Using it

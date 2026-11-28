@@ -97,6 +97,7 @@ func render(tr *trace.Trace) string {
 		b.WriteString("top-down:\n" + ex.FormatDown())
 	}
 	fmt.Fprintf(&b, "gaps: %q\nguided skips: %d\ngroups ruled out: %d\n\n%s\n", tr.Gaps(), tr.GuidedSkips, tr.GroupsRuledOut, tr.Text())
+	b.WriteString("markdown:\n" + tr.Markdown(ex, "https://explorer.example/check") + "\n")
 	g := tr.Graph()
 	var path []string
 	for _, e := range g.Elements {

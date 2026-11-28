@@ -159,6 +159,7 @@ func runTrace(args []string, out io.Writer) error {
 	order := fs.String("order", "guided", "evaluation order: guided (shortest explanation), model (model order), all (every path)")
 	maxCalls := fs.Int("max-calls", 0, "call budget (default from config)")
 	asJSON := fs.Bool("json", false, "print the trace graph as JSON")
+	asMarkdown := fs.Bool("markdown", false, "print the decision, the explanation, and the text trace as Markdown (for tickets)")
 	reading := fs.String("explain", "up", "how to read the explanation: up (user to object) or down (object to user)")
 	cfg, err := loadConfig(fs, args)
 	if err != nil {
@@ -214,6 +215,10 @@ func runTrace(args []string, out io.Writer) error {
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
 		return enc.Encode(tr.Graph())
+	}
+	if *asMarkdown {
+		_, err := fmt.Fprint(out, tr.Markdown(tr.Explanation(nil), ""))
+		return err
 	}
 	writeTraceReport(out, tr, opt, *reading)
 	return nil

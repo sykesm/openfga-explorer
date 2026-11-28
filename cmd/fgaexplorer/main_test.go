@@ -46,6 +46,11 @@ func TestTraceCommand(t *testing.T) {
 		t.Errorf("--json: %v (%d elements)", err, len(g.Elements))
 	}
 
+	out, err = run("--user", "user:mallory", "--relation", "can_view", "--object", "document:doc-0004", "--markdown")
+	if err != nil || !strings.HasPrefix(out, "**✗ Denied**: ") || !strings.Contains(out, "\nWhy:\n1. ") || !strings.Contains(out, "```text\n✗ document:doc-0004#can_view") {
+		t.Errorf("--markdown: %v\n%s", err, out)
+	}
+
 	for name, args := range map[string][]string{
 		"missing object": {"--user", "user:anne", "--relation", "viewer"},
 		"bad order":      {"--user", "user:anne", "--relation", "viewer", "--object", "document:roadmap", "--order", "fastest"},
