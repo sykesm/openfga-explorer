@@ -8,7 +8,7 @@
       <thead><tr><th>Module</th><th>Files</th><th>Defines</th><th>Extends</th><th>Conditions</th></tr></thead>
       <tbody>{{range .Modules}}
         <tr id="module-{{.Name}}">
-          <th><span class="modtag">{{.Name}}</span></th>
+          <th><span class="tag mod">{{.Name}}</span></th>
           <td>{{range $i, $f := .Files}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}</td>
           <td>{{range $i, $t := .Types}}{{if $i}}, {{end}}<a href="{{$.Base}}/explore?type={{$t}}">{{$t}}</a>{{else}}<span class="muted">—</span>{{end}}</td>
           <td>{{range $i, $e := .Extends}}{{if $i}}; {{end}}<a href="{{$.Base}}/explore?type={{$e.Type}}">{{$e.Type}}</a> <span class="muted">+ {{join $e.Relations ", "}}</span>{{else}}<span class="muted">—</span>{{end}}</td>
@@ -38,7 +38,7 @@
       <li class="lint-item {{.Severity}}"><span class="lint {{.Severity}}" aria-hidden="true">{{if eq .Severity "warning"}}⚠{{else}}ⓘ{{end}}</span>
         <span class="sr-only">{{.Severity}}:</span>
         {{if .Type}}<a href="{{$.Base}}/explore?type={{.Type}}">{{.Type}}{{with .Relation}}#{{.}}{{end}}</a>{{else}}<code>{{.Condition}}</code>{{end}}
-        {{with .Source.Module}}<span class="modtag">{{.}}</span>{{end}}
+        {{with .Source.Module}}<span class="tag mod">{{.}}</span>{{end}}
         <div class="sm">{{.Message}}</div></li>{{end}}
     </ul>
     {{else}}<p class="muted">No problems found: every relation can be granted, every “X from Y” parent type has X, and every condition and parameter is used.</p>{{end}}

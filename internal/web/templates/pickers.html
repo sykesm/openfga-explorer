@@ -39,7 +39,7 @@
   </button></li>
   {{end}}{{end}}
   {{range .Recent}}
-  <li><button type="button" class="pick" data-value="{{$.Data.Type}}:{{.}}{{$.Data.Suffix}}" data-text="{{displayID $.Data.Type .}}"><span class="sr-k">recent</span> {{displayID $.Data.Type .}}{{$.Data.Suffix}}</button></li>
+  <li><button type="button" class="pick" data-value="{{$.Data.Type}}:{{.}}{{$.Data.Suffix}}" data-text="{{displayID $.Data.Type .}}"><span class="tag">recent</span> {{displayID $.Data.Type .}}{{$.Data.Suffix}}</button></li>
   {{end}}
   {{range .Results}}{{$d := displayID $.Data.Type .ID}}
   <li><button type="button" class="pick" data-value="{{$.Data.Type}}:{{.ID}}{{$.Data.Suffix}}" data-text="{{$d}}">

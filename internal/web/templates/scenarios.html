@@ -42,7 +42,7 @@
       <h4>Tuples <span class="muted">({{len $t.Tuples}})</span></h4>
       <ol class="tuple-list">{{range $i, $tp := $t.Tuples}}
         <li data-tuple="{{$i}}" class="{{if not $tp.UsedBy}}unused{{end}}">
-          <code>{{$tp.User}} <b>{{$tp.Relation}}</b> {{$tp.Object}}</code>{{with $tp.Condition}} <span class="condtag">{{.Name}}</span>{{end}}
+          <code>{{$tp.User}} <b>{{$tp.Relation}}</b> {{$tp.Object}}</code>{{with $tp.Condition}} <span class="tag cond">{{.Name}}</span>{{end}}
           <span class="muted sm">{{if $tp.Shared}}shared · {{end}}{{if $tp.UsedBy}}grants {{len $tp.UsedBy}} check{{if ne (len $tp.UsedBy) 1}}s{{end}}{{else}}grants no check{{end}}</span>
         </li>{{else}}<li class="muted">none</li>{{end}}
       </ol>

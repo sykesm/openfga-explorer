@@ -47,7 +47,7 @@
 
 {{define "change-rows-body"}}{{with .Data}}
 {{range .Rows}}<tr class="op-{{.Op}}"><td><time>{{.Time}}</time></td><td>{{if eq .Op "write"}}<span class="o-allowed">+ write</span>{{else}}<span class="o-denied">− delete</span>{{end}}</td>
-  <td><code>{{.User}}</code></td><td><code>{{.Relation}}</code></td><td><a href="{{$.Base}}/explore?type={{.ObjectType}}&id={{.ObjectID}}"><code>{{.Object}}</code></a>{{with .Cond}} <span class="condtag">{{.}}</span>{{end}}</td></tr>{{end}}
+  <td><code>{{.User}}</code></td><td><code>{{.Relation}}</code></td><td><a href="{{$.Base}}/explore?type={{.ObjectType}}&id={{.ObjectID}}"><code>{{.Object}}</code></a>{{with .Cond}} <span class="tag cond">{{.}}</span>{{end}}</td></tr>{{end}}
 {{if and .Ran (not .Rows) (not .Live)}}<tr><td colspan="5" class="muted">No changes in this range{{with .UserType}} from {{.}}{{end}}.</td></tr>{{end}}
 {{if .Live}}<tr class="poller" hx-get="{{$.Base}}/changes?range=live&type={{.Type}}&user_type={{.UserType}}&tz={{.TZ}}&token={{.Poll}}&rows=1" hx-trigger="{{if .CatchUp}}load{{else}}every 5s [!document.hidden]{{end}}" hx-swap="outerHTML"><td colspan="5" class="muted sm">{{if .CatchUp}}catching up…{{else}}waiting for changes…{{end}}</td></tr>{{end}}
 {{end}}{{end}}

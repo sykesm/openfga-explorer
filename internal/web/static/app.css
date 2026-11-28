@@ -54,8 +54,8 @@
      selected chips, the graphs' subject and selected nodes. */
   --on-fill: #ffffff;
   /* Corners: small marks and highlights, controls (buttons, inputs, tabs),
-     surfaces (cards, panels, popups; --radius), and pills (tags, chips,
-     badges). Circles use 50%. */
+     surfaces (cards, panels, popups; --radius), and pills (tags and chips).
+     Circles use 50%. */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius: 8px;
@@ -80,7 +80,7 @@
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Type sizes: the body is base; every size in this file is one of these. */
-  --fs-xs: 11px;   /* tags, badges, small caps labels, evidence */
+  --fs-xs: 11px;   /* tags, small caps labels, evidence */
   --fs-sm: 12px;   /* secondary text, table heads, .sm */
   --fs-md: 13px;   /* code, inputs, step text: a little under the body */
   --fs-base: 14px;
@@ -190,8 +190,23 @@ textarea { width: 100%; font-family: var(--mono); font-size: var(--fs-md); resiz
 .alert { border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--radius); padding: 8px 12px; margin: 8px 0; background: var(--panel); }
 .alert.err { border-left-color: var(--denied); }
 .alert.warn { border-left-color: var(--unknown); }
-.tag { font-size: var(--fs-xs); background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 0 6px; color: var(--muted); }
-.pill { font-size: var(--fs-xs); background: var(--accent); color: var(--on-fill); border-radius: var(--radius-pill); padding: 0 6px; }
+/* Tags: small labels beside text, always pills. The base is neutral;
+   variants: .num (a count, on the accent), .mod (a module), .ext (added by
+   an extend: dashed), .cond and .probe (outlined in their color), .kind (a
+   relation kind, with a dot in its color). Code-like marks (kbd, .card)
+   stay square and are not tags. */
+.tag { display: inline-block; font-size: var(--fs-xs); font-weight: 400; line-height: 16px; padding: 0 6px; white-space: nowrap; vertical-align: 1px;
+  text-transform: none; letter-spacing: 0; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--soft); color: var(--muted); }
+.tag.num { background: var(--accent); border-color: var(--accent); color: var(--on-fill); }
+.tag.mod { font-family: var(--mono); font-weight: 600; color: var(--fg); }
+.tag.ext { border-style: dashed; background: transparent; color: var(--muted); font-weight: 500; margin-left: 4px; }
+.tag.cond, .tag.probe { font-family: var(--mono); background: transparent; border-color: currentColor; color: var(--unknown); margin-left: 4px; }
+.tag.probe { color: var(--probe); }
+.tag.kind { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; background: transparent; padding-right: 7px; }
+.tag.kind::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tag.kind-direct::before { background: var(--direct); }
+.tag.kind-derived::before { background: var(--derived); }
+.tag.kind-hybrid::before { background: var(--hybrid); }
 .o-allowed { color: var(--allowed) !important; }
 .o-denied { color: var(--denied) !important; }
 .o-unknown { color: var(--unknown) !important; }
@@ -208,7 +223,7 @@ textarea { width: 100%; font-family: var(--mono); font-size: var(--fs-md); resiz
 .itabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 12px 0 8px; }
 .itabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 6px 10px; }
 .itabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 650; }
-.itabs .pill { background: var(--soft); color: var(--muted); }
+.itabs .tag.num { background: var(--soft); border-color: var(--line); color: var(--muted); }
 
 /* Menus opened from a <summary> button (Save to scenario, the replay bar's More). */
 /* <fga-menu> (ui.js): a <details> dropdown; the panel opens under its button, aligned right. */
@@ -256,17 +271,6 @@ fga-menu > details > :not(summary) { position: absolute; right: 0; top: calc(100
 .opt-help { margin: 0; padding: 8px 12px; max-width: 80ch; font-size: var(--fs-md); line-height: 1.5; background: var(--soft); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); }
 
 /* Relation kinds: quiet outlined labels; a colored dot tells the kinds apart. */
-.badge { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); line-height: 16px; border-radius: var(--radius-pill); padding: 0 7px 0 6px;
-  font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); background: transparent; border: 1px solid var(--line); vertical-align: 1px; }
-.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.badge.direct::before { background: var(--direct); }
-.badge.derived::before { background: var(--derived); }
-.badge.hybrid::before { background: var(--hybrid); }
-.condtag, .probetag { font-size: var(--fs-xs); border: 1px solid var(--unknown); color: var(--unknown); border-radius: var(--radius-sm); padding: 0 4px; margin-left: 4px; font-family: var(--mono); }
-.probetag { border-color: var(--probe); color: var(--probe); }
-.modtag { display: inline-block; font-family: var(--mono); font-size: var(--fs-xs); font-weight: 600; padding: 0 7px; border-radius: var(--radius-pill);
-  border: 1px solid var(--line); color: var(--fg); background: var(--soft); vertical-align: middle; }
-.modtag.ext { font-weight: 500; color: var(--muted); border-style: dashed; background: transparent; margin-left: 4px; }
 
 /* Data tables (modules, model diff, changes). */
 table.modules, table.diff { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
@@ -299,7 +303,7 @@ tr.rel-target > th, tr.rel-target > td { background: color-mix(in srgb, var(--ac
 .ctx-pop { width: 420px; padding: 10px 12px; }
 .ctx-pop label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-md); }
 .ctx-actions { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-.ctx-badge { background: var(--allowed); }
+.tag.ctx-badge { background: var(--allowed); border-color: var(--allowed); }
 .page-alert { position: sticky; top: 0; z-index: var(--z-alert); display: flex; gap: 10px; align-items: center; padding: 8px 16px;
   background: color-mix(in srgb, var(--error) 18%, var(--panel)); border-bottom: 1px solid var(--error); }
 
@@ -344,7 +348,7 @@ tr.rel-target > th, tr.rel-target > td { background: color-mix(in srgb, var(--ac
 .panel { padding-top: 12px; }
 .panel + .panel, #instance-panel:not(:empty) { border-top: 1px solid var(--line); margin-top: var(--stack); }
 .ptitle { font-family: var(--mono); font-size: var(--fs-lg); word-break: break-all; }
-.ptitle .modtag { margin-left: 8px; }
+.ptitle .tag.mod { margin-left: 8px; }
 .rawid { font-size: var(--fs-sm); color: var(--muted); margin-top: -4px; word-break: break-all; }
 .hint { font-size: var(--fs-sm); color: var(--muted); margin: 4px 0 0; }
 .actions { margin: 8px 0; display: flex; gap: 6px; }
@@ -378,8 +382,8 @@ tr.rel-target > th, tr.rel-target > td { background: color-mix(in srgb, var(--ac
 .type-chip.ext[aria-pressed="true"] { color: var(--on-fill); border-style: solid; }
 .type-chip.nudge { animation: nudge .6s ease 2; }
 @keyframes nudge { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); } }
-.rel-tag { font-size: var(--fs-xs); margin-left: 6px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--soft); color: var(--muted); }
-.type-chip[aria-pressed="true"] .rel-tag { background: transparent; color: inherit; }
+.rel-tag { margin-left: 6px; }
+.type-chip[aria-pressed="true"] .rel-tag { background: transparent; border-color: currentColor; color: inherit; }
 .mod-group h3 { margin: 10px 0 6px; text-transform: none; letter-spacing: 0; }
 .mod-group .muted { font-family: var(--mono); font-size: var(--fs-xs); }
 .type-details { margin-top: 12px; }
@@ -483,7 +487,6 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .sr .pick:hover, .sr .pick.active { background: var(--soft); }
 .sr .pick.missing { opacity: .85; font-family: var(--sans); font-size: var(--fs-sm); }
 .sr .raw { color: var(--muted); font-size: var(--fs-xs); }
-.sr-k { font-family: var(--sans); font-size: var(--fs-xs); color: var(--muted); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 4px; }
 .sr-note { font-size: var(--fs-sm); padding: 6px 10px; border-top: 1px solid var(--soft); color: var(--muted); }
 .sr-note.warnc { color: var(--unknown); }
 .sr-missing { border-top: 1px dashed var(--soft); margin-top: 2px; padding-top: 2px; }

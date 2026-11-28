@@ -47,7 +47,7 @@ export class Listbox {
       if ('note' in r) return `<li class="more" role="presentation">${esc(r.note)}</li>`;
       const id = `${this.list.id}-${this.values.length}`;
       this.values.push(r.value);
-      return `<li id="${id}" role="option" data-value="${esc(r.value)}" aria-selected="false">${esc(r.label)}${r.tag ? `<span class="rel-tag">${esc(r.tag)}</span>` : ''}</li>`;
+      return `<li id="${id}" role="option" data-value="${esc(r.value)}" aria-selected="false">${esc(r.label)}${r.tag ? `<span class="tag rel-tag">${esc(r.tag)}</span>` : ''}</li>`;
     });
     this.list.innerHTML = html.join('');
     this.list.hidden = rows.length === 0;

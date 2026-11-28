@@ -4,7 +4,7 @@
     <div class="canvas-bar">
       <fga-tabs class="seg" id="graph-tabs" role="tablist" aria-label="Graph">
         <button type="button" data-tab="schema" role="tab" id="tab-schema" aria-controls="schema-canvas" aria-selected="true">Type graph</button>
-        <button type="button" data-tab="instances" role="tab" id="tab-instances" aria-controls="instance-canvas" aria-selected="false" tabindex="-1">Instance graph <span class="pill" id="inst-count">0</span></button>
+        <button type="button" data-tab="instances" role="tab" id="tab-instances" aria-controls="instance-canvas" aria-selected="false" tabindex="-1">Instance graph <span class="tag num" id="inst-count">0</span></button>
       </fga-tabs>
       <span class="spacer"></span>
       {{if .Data.Modules}}<label class="sm color-mod" title="Color each type by the module that defines it"><input type="checkbox" data-act="color-modules"> color by module</label>{{end}}
@@ -100,7 +100,7 @@
     <div class="type-find by-module">
       {{range .Data.Modules}}
       <div class="mod-group">
-        <h3><span class="modtag">{{.Name}}</span> <span class="muted">{{range $i, $f := .Files}}{{if $i}}, {{end}}{{$f}}{{end}}</span></h3>
+        <h3><span class="tag mod">{{.Name}}</span> <span class="muted">{{range $i, $f := .Files}}{{if $i}}, {{end}}{{$f}}{{end}}</span></h3>
         <div class="type-list">
           {{range .Types}}<button type="button" class="chip type-chip" data-type="{{.}}" aria-pressed="false">{{.}}</button>{{end}}
           {{range .Extends}}<button type="button" class="chip type-chip ext" data-type="{{.Type}}" aria-pressed="false" title="This module adds {{join .Relations ", "}} to {{.Type}} (extend type)">+ {{.Type}}</button>{{end}}
@@ -127,7 +127,7 @@
 {{define "type-panel"}}{{$b := .Base}}{{with .Data}}
 <div class="panel" data-selected-type="{{.Type.Name}}">
   <h2 class="ptitle" tabindex="-1"><span class="k">type</span> {{.Type.Name}}
-    {{with .Type.Source.Module}}<span class="modtag" title="Defined in {{$.Data.Type.Source.File}}">module {{.}}</span>{{end}}</h2>
+    {{with .Type.Source.Module}}<span class="tag mod" title="Defined in {{$.Data.Type.Source.File}}">module {{.}}</span>{{end}}</h2>
   <div class="pick-instance">
     <h3>Pick an instance</h3>
     {{template "picker" (dict "Base" $b "P" .Pick)}}
@@ -137,7 +137,7 @@
   <summary>Relations of {{.Type.Name}} <span class="muted">({{len .Type.RelationNames}})</span></summary>
   {{range .Groups}}
   <div class="relgroup kind-{{.Kind}}">
-    <h3><span class="badge {{.Kind}}">{{kindLabel .Kind}}</span> <span class="count">{{len .Relations}}</span></h3>
+    <h3><span class="tag kind kind-{{.Kind}}">{{kindLabel .Kind}}</span> <span class="count">{{len .Relations}}</span></h3>
     <p class="help">
       {{- if eq .Kind.String "direct"}}Every edge is a stored tuple.
       {{- else if eq .Kind.String "derived"}}Computed from other relations; no tuples can be written.
@@ -183,8 +183,8 @@
   {{else if not .Exists}}<div class="alert warn">No tuples reference <code>{{.Object}}</code>. It may not exist, or its ID may be normalized differently.</div>{{end}}
 
   <fga-tabs class="itabs" role="tablist" aria-label="Instance views" data-remember="itab:{{.Type.Name}}">
-    <button type="button" role="tab" data-tab="edges" id="itab-edges" aria-controls="ipanel-edges" aria-selected="{{if eq $tab "edges"}}true{{else}}false{{end}}"{{if ne $tab "edges"}} tabindex="-1"{{end}} title="Tuples with {{display .Object}} as the object">Edges <span class="pill">{{len .Out}}</span></button>
-    <button type="button" role="tab" data-tab="derived" id="itab-derived" aria-controls="ipanel-derived" aria-selected="{{if eq $tab "derived"}}true{{else}}false{{end}}"{{if ne $tab "derived"}} tabindex="-1"{{end}} title="Relations computed from others">Derived <span class="pill">{{len .Derived}}</span></button>
+    <button type="button" role="tab" data-tab="edges" id="itab-edges" aria-controls="ipanel-edges" aria-selected="{{if eq $tab "edges"}}true{{else}}false{{end}}"{{if ne $tab "edges"}} tabindex="-1"{{end}} title="Tuples with {{display .Object}} as the object">Edges <span class="tag num">{{len .Out}}</span></button>
+    <button type="button" role="tab" data-tab="derived" id="itab-derived" aria-controls="ipanel-derived" aria-selected="{{if eq $tab "derived"}}true{{else}}false{{end}}"{{if ne $tab "derived"}} tabindex="-1"{{end}} title="Relations computed from others">Derived <span class="tag num">{{len .Derived}}</span></button>
     {{if .HasIncoming}}<button type="button" role="tab" data-tab="incoming" id="itab-incoming" aria-controls="ipanel-incoming" aria-selected="{{if eq $tab "incoming"}}true{{else}}false{{end}}"{{if ne $tab "incoming"}} tabindex="-1"{{end}} data-src="{{$b}}/explore/incoming?{{query "object" .Object}}" title="Tuples where {{display .Object}} is the user (loaded when opened)">Incoming</button>{{end}}
     {{if .HasAccess}}<button type="button" role="tab" data-tab="access" id="itab-access" aria-controls="ipanel-access" aria-selected="{{if eq $tab "access"}}true{{else}}false{{end}}"{{if ne $tab "access"}} tabindex="-1"{{end}} data-src="{{$b}}/explore/access?{{query "object" .Object}}" title="What can {{display .Object}} access? Queries the store's real tuples (admins)">Access</button>{{end}}
   </fga-tabs>
@@ -193,7 +193,7 @@
   <ul class="relrows">
   {{range .Out}}
     <li class="relrow" id="rel-{{.Rel.Name}}">
-      <div class="rr-head"><span class="rel">{{.Rel.Name}}</span>{{template "relmod" .Rel}} <span class="badge {{.Rel.Kind}}">{{kindLabel .Rel.Kind}}</span></div>
+      <div class="rr-head"><span class="rel">{{.Rel.Name}}</span>{{template "relmod" .Rel}} <span class="tag kind kind-{{.Rel.Kind}}">{{kindLabel .Rel.Kind}}</span></div>
       <div class="rr-val">{{template "edgecell" (dict "Base" $b "E" . "Q" (query "dir" "out" "object" $.Data.Object "relation" .Rel.Name) "ID" (printf "out-%s" .Rel.Name))}}</div>
       <div class="rr-syntax"><span class="refs">{{refs .Rel.DirectTypes}}</span>{{if eq .Rel.Kind.String "hybrid"}} <span class="expr">also = {{.Rel.DerivedExpr}}</span>{{end}}</div>
       <details class="whohas-d"><summary title="Everyone who ends up with {{.Rel.Name}}, including members of groups and inherited access (ListUsers)">who has it?</summary>
@@ -287,7 +287,7 @@
 <li class="edge" data-edge="{{jsonAttr .GraphData}}">
   <button type="button" class="add-edge" title="Add this edge to the graph" aria-label="Add this edge to the graph">＋</button>
   <a href="#" class="peer" data-explore="{{.Peer}}" title="Walk to {{.Peer}}">{{display .Peer}}</a>{{with .Via}}<span class="via">#{{.}}</span>{{end}}
-  {{with .Condition}}<span class="condtag" title="conditional tuple">{{.}}</span>{{end}}
+  {{with .Condition}}<span class="tag cond" title="conditional tuple">{{.}}</span>{{end}}
 </li>
 {{end}}
 
@@ -318,7 +318,7 @@
       <li class="edge" data-edge="{{jsonAttr .GraphData}}">
         <input type="checkbox" class="edge-check" aria-label="show {{.Peer}} on the graph" title="On the graph">
         <a href="#" class="peer" data-explore="{{.Peer}}">{{display .Peer}}</a>{{with .Via}}<span class="via">#{{.}}</span>{{end}}
-        {{with .Condition}}<span class="condtag">{{.}}</span>{{end}}
+        {{with .Condition}}<span class="tag cond">{{.}}</span>{{end}}
       </li>
     {{else}}<li class="muted">{{if .Filter}}no matching edges{{else}}no edges{{end}}</li>
     {{end}}
@@ -355,7 +355,7 @@
   <a class="sm" href="{{.Base}}/check?{{query "user" .U "relation" .Rel "object" .Obj}}">why?</a></li>{{end}}{{end}}
 
 {{/* relmod tags a relation another module adds to its type (extend type). */}}
-{{define "relmod"}}{{if .Extended}} <span class="modtag ext" title="Added to {{.Type}} by module {{.Source.Module}} in {{.Source.File}} (extend type)">from {{.Source.Module}}</span>{{end}}{{end}}
+{{define "relmod"}}{{if .Extended}} <span class="tag mod ext" title="Added to {{.Type}} by module {{.Source.Module}} in {{.Source.File}} (extend type)">from {{.Source.Module}}</span>{{end}}{{end}}
 
 {{define "access"}}{{with .Data}}
 <div class="access" id="access-{{.Object}}">

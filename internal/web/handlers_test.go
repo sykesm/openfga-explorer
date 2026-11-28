@@ -404,7 +404,7 @@ func TestModularModel(t *testing.T) {
 	}
 
 	_, body = x.get("~/explore", http.StatusOK)
-	mustContain(t, "explore", body, `class="type-find by-module"`, `<span class="modtag">compliance</span>`, `class="chip type-chip ext" data-type="document" aria-pressed="false"`)
+	mustContain(t, "explore", body, `class="type-find by-module"`, `<span class="tag mod">compliance</span>`, `class="chip type-chip ext" data-type="document" aria-pressed="false"`)
 
 	_, body = x.get("~/explore/type?type=document", http.StatusOK)
 	mustContain(t, "type panel", body, `module docs`, `from compliance`)

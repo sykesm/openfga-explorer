@@ -50,8 +50,8 @@ func TestBrowserModules(t *testing.T) {
 	b.open("~/explore")
 	b.waitFor("module groups", `document.querySelectorAll('.by-module .mod-group').length === 3`)
 	b.run(chromedp.Click(`.mod-group .type-chip.ext[data-type="document"]`, chromedp.ByQuery))
-	b.waitFor("document panel", `document.querySelector('#type-panel [data-selected-type="document"] .modtag')?.textContent === 'module docs'`)
-	if n := eval[int](b, `document.querySelectorAll('#type-panel .modtag.ext').length`); n != 3 {
+	b.waitFor("document panel", `document.querySelector('#type-panel [data-selected-type="document"] .tag.mod')?.textContent === 'module docs'`)
+	if n := eval[int](b, `document.querySelectorAll('#type-panel .tag.mod.ext').length`); n != 3 {
 		t.Errorf("relations tagged as added by another module = %d, want 3 (policy, can_audit, can_view)", n)
 	}
 

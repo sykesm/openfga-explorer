@@ -44,9 +44,9 @@ func TestPaletteContrast(t *testing.T) {
 			}
 		}
 		// Text on a filled color is --on-fill: primary buttons and selected
-		// chips on --accent, the graphs' subject and selected nodes on the
-		// accent or a type color.
-		for _, tok := range []string{"accent", "cat1", "cat2", "cat3", "cat4", "cat5", "cat6", "cat7", "cat8"} {
+		// chips on --accent, the context badge on --allowed, the graphs' subject
+		// and selected nodes on the accent or a type color.
+		for _, tok := range []string{"accent", "allowed", "cat1", "cat2", "cat3", "cat4", "cat5", "cat6", "cat7", "cat8"} {
 			if c := contrast(vars["on-fill"], vars[tok]); c < 4.5 {
 				t.Errorf("%s theme: --on-fill %s on --%s %s has contrast %.2f, want ≥ 4.5", theme, vars["on-fill"], tok, vars[tok], c)
 			}
