@@ -106,6 +106,12 @@ export function traceStyle(p) {
     } },
     // The edge the replay just followed: dashed in the accent (moving while playing, see Player.walk).
     { selector: 'edge.walking', style: { 'line-style': 'dashed', 'line-dash-pattern': [8, 5], width: 3, 'line-color': p.accent, 'target-arrow-color': p.accent, 'z-index': 40, opacity: 1 } },
+    // The object chips on the spine (traceLayout): quiet, over the edge, not
+    // interactive. Shown only zoomed out (.far), where node labels are short;
+    // close up, the labels name the objects themselves.
+    { selector: 'node.objtag', style: { shape: 'round-rectangle', label: 'data(label)', 'font-size': 11, 'font-family': 'ui-monospace, Menlo, monospace', color: p.muted,
+      'text-valign': 'center', 'text-halign': 'center', width: 'label', height: 16, padding: 4, 'background-color': p.bg, 'border-width': 1, 'border-color': p.line, 'z-index': 60, events: 'no', visibility: 'hidden' } },
+    { selector: 'node.objtag.far', style: { 'font-size': 16, visibility: 'visible' } },
     { selector: 'node.visiting', style: { 'overlay-color': p.accent, 'overlay-opacity': 0.25, 'overlay-padding': 8, opacity: 1 } },
     { selector: 'node:selected', style: { 'overlay-color': p.accent, 'overlay-opacity': 0.18, 'overlay-padding': 6 } },
     { selector: '.hl', style: { 'overlay-color': p.accent, 'overlay-opacity': 0.22, 'overlay-padding': 6 } },
@@ -200,6 +206,7 @@ function grantingChain(cy) {
  * @param {any} cy
  */
 export function traceLayout(cy) {
+  cy.nodes('.objtag').remove(); // re-added below, for the spine as it now is
   const chain = grantingChain(cy);
   if (!chain) { dagreLayout(cy); return; }
   const onChain = new Set(chain.map((n) => n.id()));
@@ -207,8 +214,18 @@ export function traceLayout(cy) {
   const gap = 44, side = 70;
   let y = 0;
   let right = true;
+  let object = '';
   cy.batch(() => {
     for (const p of chain) {
+      // Where the path moves on to another object, a chip on the spine names
+      // it (in the gap above, over the edge that crosses into it).
+      const o = p.data('object');
+      if (o && o !== object) {
+        // Zoomed out already (a re-layout): shown at once, not at the next zoom.
+        const far = cy.nodes('.far').nonempty() ? ' far' : '';
+        cy.add({ group: 'nodes', data: { id: `objtag:${p.id()}`, label: o }, classes: `objtag${far}`, position: { x: 0, y: y - gap / 2 } });
+        object = o;
+      }
       // The branches hanging off this path node (not yet placed elsewhere).
       let block = cy.collection();
       const queue = [p];
@@ -237,7 +254,7 @@ export function traceLayout(cy) {
       y += slot + gap;
     }
     // Anything not reached from the path goes underneath.
-    const rest = cy.nodes(':visible').filter((/** @type {any} */ n) => !placed.has(n.id()));
+    const rest = cy.nodes(':visible').not('.objtag').filter((/** @type {any} */ n) => !placed.has(n.id()));
     if (rest.length) {
       rest.union(rest.edgesWith(rest)).layout(dagre('TB', { nodeSep: 18, rankSep: 44, fit: false })).run();
       const bb = rest.boundingBox();

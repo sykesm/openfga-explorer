@@ -35,7 +35,7 @@ export class PathFlow {
     this.cy.batch(() => {
       this.edges.addClass('flow');
       this.nodes.addClass('flow');
-      this.cy.elements().not(this.edges).not(this.nodes).addClass('dim');
+      this.cy.elements().not(this.edges).not(this.nodes).not('.objtag').addClass('dim'); // the object chips name the path
     });
     this.frame();
     this.nodes.forEach((/** @type {any} */ n) => {
@@ -132,7 +132,8 @@ export class Player {
   reset() {
     this.pause();
     this.flow.stop();
-    this.cy.elements().addClass('pending').removeClass('visiting');
+    // Object chips (tracegraph.js) are not steps: they stay as they are.
+    this.cy.elements().not('.objtag').addClass('pending').removeClass('visiting');
     this.visiting = this.cy.collection();
     this.walk(null);
     this.cur = [];

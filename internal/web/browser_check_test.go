@@ -1296,3 +1296,50 @@ func TestBrowserCheckWalkingEdge(t *testing.T) {
 	}
 	b.checkClean("walking edge")
 }
+
+// TestBrowserCheckObjectChips: the granting path names each object it moves
+// through, in order, with a chip on the spine where it crosses into it,
+// shown only zoomed out (close up, the node labels name the objects); the
+// chips are not steps (the replay leaves them alone) and not controls, and
+// laying the graph out again (opening a fold) does not repeat them.
+func TestBrowserCheckObjectChips(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
+		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
+	b.waitFor("graph", `document.querySelector('#trace-canvas')?._cyreg?.cy?.nodes().length > 0`)
+	b.settled()
+	const cy = `document.querySelector('#trace-canvas')._cyreg.cy`
+	const chips = cy + `.nodes('.objtag').sort((a, b) => a.position('y') - b.position('y')).map((n) => n.data('label')).join(' > ')`
+	want := "document:doc-0007 > folder:design-docs > folder:platform > folder:engineering > folder:root > group:eng"
+	if got := eval[string](b, chips); got != want {
+		t.Errorf("chips: %q, want %q", got, want)
+	}
+	// Each sits on the spine, above the first node of its object.
+	if !eval[bool](b, `(() => { const c = `+cy+`; return c.nodes('.objtag').every((t) => { const n = c.getElementById(t.id().slice(7)); return Math.abs(t.position('x') - n.position('x')) < 1 && t.position('y') < n.position('y'); }); })()`) {
+		t.Error("a chip is off the spine or below its object's first node")
+	}
+	// Hidden close up (the graph opens at a readable zoom); shown zoomed out.
+	const shown = cy + `.nodes('.objtag').map((n) => n.style('visibility')).join(' ')`
+	if got := eval[string](b, shown); strings.Contains(got, "visible") {
+		t.Errorf("chips at a readable zoom: %q, want hidden", got)
+	}
+	b.run(chromedp.Evaluate(`void `+cy+`.zoom(0.3)`, nil))
+	if got := eval[string](b, shown); strings.Contains(got, "hidden") {
+		t.Errorf("chips zoomed out: %q, want visible", got)
+	}
+	// Not steps: replaying leaves them as they are. Not controls.
+	b.run(chromedp.Evaluate(`document.querySelector('.player [data-act="step"]').click()`, nil))
+	if got := eval[string](b, `(() => { const t = `+cy+`.nodes('.objtag'); return t.filter('.pending').length + ' ' + t.every((n) => n.style('events') === 'no'); })()`); got != "0 true" {
+		t.Errorf("chips while replaying (pending count, not interactive): %q", got)
+	}
+	// Opening every fold lays the graph out again: the same chips, once each.
+	b.run(chromedp.Evaluate(`(() => { const c = `+cy+`; c.nodes('.fold').forEach((f) => f.emit('tap')); })()`, nil))
+	if got := eval[string](b, chips); got != want {
+		t.Errorf("chips after re-layout: %q", got)
+	}
+	if got := eval[string](b, shown); strings.Contains(got, "hidden") {
+		t.Errorf("chips re-laid out while zoomed out: %q, want visible", got)
+	}
+	b.checkClean("object chips")
+}

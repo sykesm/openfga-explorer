@@ -258,7 +258,7 @@ function linkSteps(t) {
       // The rest recedes, so the path stands out even with the whole graph in view.
       const eles = stepElements(v, on);
       eles.addClass('step-on');
-      cy.elements().not(eles).addClass('step-dim');
+      cy.elements().not(eles).not('.objtag').addClass('step-dim'); // the object chips name the path: never dimmed
     });
   };
   /** @param {Element | null} li */

@@ -169,8 +169,10 @@ type ElementData struct {
 	Outcome Outcome `json:"outcome,omitempty"`
 	// Hint is the server's verdict on a skipped branch.
 	Hint Outcome `json:"hint,omitempty"`
-	// Object and Relation are for the web layer's node details; not sent.
-	Object   string `json:"-"`
+	// Object and Relation are for the web layer's node details; Object
+	// is also sent, so the graph can name the objects along the granting
+	// path.
+	Object   string `json:"object,omitempty"`
 	Relation string `json:"-"`
 	// Depth is a granting-path node's distance from the root (see markGrantingPath).
 	Depth *int `json:"depth,omitempty"`
