@@ -482,7 +482,7 @@ func TestModelDiffPage(t *testing.T) {
 	x := explorerFor(t, st)
 
 	_, body := x.get("~/model", http.StatusOK)
-	mustContain(t, "model page", body, "What changed in this version?", "/model/diff?base="+oldest)
+	mustContain(t, "model page", body, "What changed in this version?", "/model/diff?base="+oldest, `<aside aria-labelledby="model-checks-h">`)
 
 	_, body = x.get("~/model/diff", http.StatusOK)
 	mustContain(t, "diff", body, `value="`+oldest+`" selected`, "Kinds of user that can hold each relation", "Ways each relation can be granted",

@@ -31,8 +31,8 @@
     <pre class="dsl">{{dsl $.Model.DSL}}</pre>
     {{end}}{{end}}
   </section>
-  <aside>
-    <h3>Model checks</h3>
+  <aside aria-labelledby="model-checks-h">
+    <h3 id="model-checks-h">Model checks</h3>
     {{with .Data.Findings}}
     <ul class="findings">{{range .}}
       <li class="lint-item {{.Severity}}"><span class="lint {{.Severity}}" aria-hidden="true">{{if eq .Severity "warning"}}⚠{{else}}ⓘ{{end}}</span>
