@@ -2,7 +2,9 @@
    components; header; pages (stores, Explore, pickers, Check, Model,
    Scenarios, Changes, palette, Access); overlays; accessibility and motion;
    then the screen-size rules, one block per breakpoint, last so they win.
-   Strict CSP: no inline styles; what scripts size they set through the DOM. */
+   Strict CSP: no inline styles; what scripts size they set through the DOM.
+   Rules use the tokens for colors, font sizes, corners, and stacking
+   (AGENTS.md, "Styling"; css_test.go checks). */
 
 /* ==== tokens ==== */
 

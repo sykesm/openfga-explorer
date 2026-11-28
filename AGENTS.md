@@ -84,6 +84,25 @@ deploy/               docker compose stack, generic sample data (seed/gen
   (`aria-selected`, …) rather than classes on elements with an `id`: htmx
   puts back the server's `class` when it settles a swap.
 
+## Styling
+
+One stylesheet, `internal/web/static/app.css`; its first section is the
+design tokens, defined on `:root` per theme. `css_test.go` and
+`contrast_test.go` enforce these rules:
+
+- **Colors come only from tokens.** No hex, `rgb()` or named colors in
+  rules or in browser modules; graphs read the palette with `pal()` and
+  `categoricalColor` (core.js). Text on a filled color (the accent, a type
+  color) is `--on-fill`. A new color token goes in both themes and in
+  `contrast_test.go`.
+- **Sizes from the scales:** font sizes `--fs-*`, corners `--radius*`,
+  stacking `--z-*` (one above a layer at most). Bars over a graph, cards,
+  and the space between stacked sections use `--pad-bar`, `--pad-card`,
+  and `--stack`.
+- **Components keep their own spacing**: padding and gaps inside buttons,
+  chips, lists, and tables are local choices, as are the page gutters
+  (narrower on Check, to give the graph room).
+
 ## Domain notes
 
 - **Modular models**: OpenFGA stores only the combined model plus each
