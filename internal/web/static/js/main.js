@@ -17,7 +17,7 @@ import { initChanges } from './changes.js';
 import { initPalette } from './palette.js';
 import { initShortcuts } from './shortcuts.js';
 import { initTrace } from './trace.js';
-import { initRequestErrors, initShowMore, initTabs } from './ui.js';
+import { initMenus, initRequestErrors, initShowMore, initTabs } from './ui.js';
 
 if (window.cytoscape && window.cytoscapeDagre) {
   try { cytoscape.use(cytoscapeDagre); } catch { /* already registered */ }
@@ -26,6 +26,7 @@ if (window.cytoscape && window.cytoscapeDagre) {
 function init() {
   initShortcuts();
   initTabs();
+  initMenus();
   initShowMore();
   initRequestErrors();
   initPickers();

@@ -90,7 +90,7 @@
     </div>
     <span class="spacer"></span>
     <a href="{{.Link}}" class="permalink sm" title="A link that re-runs this check with the same options">Permalink</a>
-    <details class="save-menu">
+    <fga-menu><details class="save-menu">
       <summary class="btn ghost sm" title="Add this check to your Scenarios draft">Save to scenario ▾</summary>
       <div class="capture" role="group" aria-label="Add to scenario">
         <div class="capture-row"><button type="button" class="ghost sm" data-act="capture">Add to scenario</button>
@@ -98,7 +98,7 @@
         <p class="sm muted capture-help">Adds this check, with the tuples on its granting path, to your Scenarios draft so it can be re-run in the sandbox. Renaming IDs keeps real names out of the scenario.</p>
         <span class="capture-msg sm" role="status"></span>
       </div>
-    </details>
+    </details></fga-menu>
   </div>
   <p class="opt-help" id="h-calls" hidden><b>Tuples read and calls</b>: the walk made {{$t.ReadCalls}} Read call{{if ne $t.ReadCalls 1}}s{{end}}, which returned {{$t.TuplesRead}} tuple{{if ne $t.TuplesRead 1}}s{{end}}{{if $t.CachedReads}}.
     {{$t.CachedReads}} of those calls ({{$t.TuplesCached}} tuple{{if ne $t.TuplesCached 1}}s{{end}}) were answered by the explorer's own read cache, which keeps a page for {{.CacheTTL}} so that related checks don't re-read the same tuples;
@@ -191,7 +191,7 @@
       <button type="button" data-act="fit" class="ghost sm" title="Fit the whole graph in view">Fit all</button>
       {{/* One line for where the replay is: the step, then the status (a live region; the full text is its title). */}}
       <span class="player-line sm"><input type="range" class="scrub" min="0" max="0" value="0" step="1" data-act="scrub" aria-label="Replay position" title="Drag to any step of the walk"><span class="step-count muted"></span> <span class="player-status" aria-live="polite"></span></span>
-      <details class="player-opts">
+      <fga-menu><details class="player-opts">
         <summary class="btn ghost sm" title="Replay options (speed, replay on load, highlighting the granting path) and exports (Markdown, PNG)">More ▾</summary>
         <div class="popover" role="group" aria-label="Replay options and exports">
           <label class="sm" title="How fast the replay runs">speed <input type="range" min="1" max="10" value="6" data-act="speed"></label>
@@ -201,7 +201,7 @@
           <button type="button" data-act="copy-md" class="ghost sm" title="Copy the explanation and trace as Markdown (for tickets)">Copy as Markdown</button>
           <button type="button" data-act="png" class="ghost sm" title="Save the graph as a PNG image">Save graph as PNG</button>
         </div>
-      </details>
+      </details></fga-menu>
       <button type="button" data-act="help" class="ghost sm" title="Keyboard shortcuts (?)">?</button>
     </div>
     <div class="canvas-box">

@@ -1523,3 +1523,42 @@ func TestBrowserCheckNestedBands(t *testing.T) {
 	}
 	b.checkClean("nested bands")
 }
+
+// TestBrowserMenus: the dropdowns (<fga-menu>: Context in the header, and
+// Save to scenario and More on the check page) all close on Escape, which
+// returns focus to their button, and on a click outside. Save and More
+// once stayed open until their button was pressed again.
+func TestBrowserMenus(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007`)
+	b.waitFor("result", `document.querySelector('#check-result .verdict')`)
+	b.waitFor("menus", `document.querySelectorAll('fga-menu:defined > details').length === 3`)
+	open := func(sel string) bool { return eval[bool](b, `document.querySelector('`+sel+`').open`) }
+	for _, sel := range []string{`.ctx-menu > details`, `details.save-menu`, `details.player-opts`} {
+		b.run(chromedp.Click(sel+` > summary`, chromedp.ByQuery))
+		b.waitFor(sel+" open", `document.querySelector('`+sel+`').open`)
+		b.run(chromedp.KeyEvent(kb.Escape))
+		if open(sel) {
+			t.Errorf("%s: still open after Escape", sel)
+		}
+		if !eval[bool](b, `document.activeElement === document.querySelector('`+sel+` > summary')`) {
+			t.Errorf("%s: Escape did not return focus to its button", sel)
+		}
+		b.run(chromedp.Click(sel+` > summary`, chromedp.ByQuery))
+		b.waitFor(sel+" open again", `document.querySelector('`+sel+`').open`)
+		b.run(chromedp.MouseClickXY(8, 300)) // the page, left of the menus
+		if open(sel) {
+			t.Errorf("%s: still open after a click outside", sel)
+		}
+	}
+	// Opening the context moves focus to its text.
+	b.run(chromedp.Click(`.ctx-menu summary`, chromedp.ByQuery))
+	b.waitFor("context text focused", `document.activeElement === document.querySelector('.ctx-text')`)
+	// One menu at a time: opening another closes it.
+	b.run(chromedp.Click(`details.player-opts > summary`, chromedp.ByQuery))
+	if open(`.ctx-menu > details`) {
+		t.Error("the context stayed open when More opened")
+	}
+	b.checkClean("menus")
+}

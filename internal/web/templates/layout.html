@@ -33,15 +33,15 @@
   </nav>
   {{end}}
   {{if .StoreID}}
-  <div class="ctx-wrap">
-    <button type="button" class="ghost sm" data-act="context" aria-expanded="false" aria-controls="ctx-pop" title="Request context (condition parameters) shared by Check and Explore">Context <span class="pill ctx-badge" hidden>set</span></button>
-    <div class="ctx-pop" id="ctx-pop" hidden role="group" aria-label="Request context">
+  <fga-menu class="ctx-menu"><details>
+    <summary class="btn ghost sm" title="Request context (condition parameters) shared by Check and Explore">Context <span class="pill ctx-badge" hidden>set</span></summary>
+    <div class="ctx-pop" role="group" aria-label="Request context">
       <label>Request context <span class="muted">JSON, used by checks and “who has it?” lists</span>
-        <textarea class="ctx-text" rows="4" spellcheck="false" placeholder='{"current_time": "2026-11-24T12:00:00Z", "user_ip": "10.1.2.3"}'></textarea></label>
+        <textarea class="ctx-text" data-autofocus rows="4" spellcheck="false" placeholder='{"current_time": "2026-11-24T12:00:00Z", "user_ip": "10.1.2.3"}'></textarea></label>
       <div class="ctx-actions"><button type="button" class="ghost sm" data-act="ctx-now" title="Set current_time to now">current_time = now</button>
         <button type="button" class="ghost sm" data-act="ctx-clear">Clear</button><span class="ctx-err errc sm"></span></div>
     </div>
-  </div>
+  </details></fga-menu>
   <button type="button" class="ghost sm palette-btn" data-act="palette" aria-haspopup="dialog" title="Search pages, types, and relations (Ctrl+K or ⌘K)">Search <kbd>⌘K</kbd></button>
   <button type="button" class="ghost sm" data-act="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-haspopup="dialog">?</button>
   {{end}}

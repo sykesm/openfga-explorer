@@ -1,6 +1,6 @@
 // @ts-check
-// Generic, accessible UI pieces: tabs, modal dialogs, drag resizers, and
-// request-failure reporting. Feature modules use these; nothing here knows
+// Generic, accessible UI pieces: tabs, menus, modal dialogs, drag resizers,
+// and request-failure reporting. Feature modules use these; nothing here knows
 // about OpenFGA.
 import { $, $$, load, session, stateKey, store } from './core.js';
 
@@ -110,6 +110,54 @@ export function initTabs() {
  */
 export const tabsOf = (which) => /** @type {FgaTabs | null} */ (
   (typeof which === 'string' ? $(which) : which)?.closest('fga-tabs') ?? null);
+
+// ---- menus: <fga-menu> (a dropdown that closes like a menu) ----
+//
+// Parts: one <details> child. Its <summary> is the button (style it with
+// .btn); the element after it is the panel, which opens under the button,
+// aligned right. A control in the panel marked data-autofocus takes focus
+// when it opens.
+// The menu closes on Escape (focus returns to the button if it was in the
+// menu) and on a click outside it. Methods: close().
+export class FgaMenu extends HTMLElement {
+  constructor() {
+    super();
+    /** @param {MouseEvent} e */
+    this.onClick = (e) => { if (!(e.target instanceof Node && this.contains(e.target))) this.close(); };
+    /** @param {KeyboardEvent} e */
+    this.onKeydown = (e) => {
+      if (e.key !== 'Escape' || !this.details?.open) return;
+      const inside = this.contains(document.activeElement);
+      this.close();
+      if (inside) /** @type {HTMLElement | null} */ (this.details.querySelector('summary'))?.focus();
+    };
+    this.onToggle = () => {
+      if (this.details?.open) /** @type {HTMLElement | null} */ (this.details.querySelector('[data-autofocus]'))?.focus();
+    };
+  }
+
+  /** @returns {HTMLDetailsElement | null} */
+  get details() { return this.querySelector(':scope > details'); }
+
+  connectedCallback() {
+    document.addEventListener('click', this.onClick);
+    document.addEventListener('keydown', this.onKeydown);
+    this.addEventListener('toggle', this.onToggle, true); // toggle does not bubble
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener('click', this.onClick);
+    document.removeEventListener('keydown', this.onKeydown);
+    this.removeEventListener('toggle', this.onToggle, true);
+  }
+
+  close() { if (this.details?.open) this.details.open = false; }
+}
+
+/** Defines <fga-menu>. */
+export function initMenus() {
+  if (!customElements.get('fga-menu')) customElements.define('fga-menu', FgaMenu);
+}
 
 // ---- modal dialog: focus moves in, stays in, and returns on close ----
 

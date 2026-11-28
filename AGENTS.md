@@ -69,7 +69,7 @@ deploy/               docker compose stack, generic sample data (seed/gen
   `prefers-reduced-motion`.
 - Each module owns its state; `main.js` only wires page events. Shortcuts are
   registered per page (`shortcuts.onKey`). Escape HTML you build (`esc`).
-- **Widgets are custom elements** (`<fga-picker>`, `<fga-tabs>`,
+- **Widgets are custom elements** (`<fga-picker>`, `<fga-tabs>`, `<fga-menu>`,
   `<fga-type-finder>`, `<fga-edge-list>`, `<fga-graph-patch>`, `<fga-trace>`):
   the server renders their parts, and the element sets itself up in
   `connectedCallback`, wherever it appears (first page or htmx swap), so
