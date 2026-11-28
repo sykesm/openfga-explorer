@@ -58,7 +58,7 @@ class FgaTypeFinder extends HTMLElement {
   /** @param {string} t */
   forget(t) {
     store.set(this.key, store.get(this.key, []).filter((/** @type {string} */ x) => x !== t));
-    this.renderRecent($('.type-recent .type-chip.on', this)?.dataset.type);
+    this.renderRecent($('.type-recent .type-chip[aria-pressed="true"]', this)?.dataset.type);
   }
 
   /** @param {string} [current] the selected type, marked in the list */
@@ -68,7 +68,7 @@ class FgaTypeFinder extends HTMLElement {
     if (!list) return;
     const names = this.recent;
     list.innerHTML = names.map((t) => `<li>
-        <button type="button" class="type-chip${t === current ? ' on' : ''}" data-type="${esc(t)}">${esc(t)}</button>
+        <button type="button" class="chip type-chip" data-type="${esc(t)}" aria-pressed="${t === current}">${esc(t)}</button>
         <button type="button" class="ts-remove ghost sm" data-remove="${esc(t)}" aria-label="Remove ${esc(t)} from recent types" title="Remove from recent types">×</button>
       </li>`).join('');
     box.hidden = names.length === 0;

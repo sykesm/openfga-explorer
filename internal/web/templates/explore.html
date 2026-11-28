@@ -85,12 +85,12 @@
         {{with .Data.Modules}}
         <section class="type-modules" aria-labelledby="mods-h">
           <h3 id="mods-h">Modules</h3>
-          <div class="ts-chips">{{range .}}<button type="button" class="mod-chip" data-module="{{.Name}}" title="List the types module {{.Name}} defines or extends">{{.Name}} <span class="muted">{{len .Types}}{{with .Extends}} + {{len .}}{{end}}</span></button>{{end}}</div>
+          <div class="ts-chips">{{range .}}<button type="button" class="chip mod-chip" data-module="{{.Name}}" title="List the types module {{.Name}} defines or extends">{{.Name}} <span class="muted">{{len .Types}}{{with .Extends}} + {{len .}}{{end}}</span></button>{{end}}</div>
         </section>
         {{end}}
         <section class="type-hubs" aria-labelledby="hubs-h">
           <h3 id="hubs-h">Most connected types</h3>
-          <div class="ts-chips">{{range .Data.Hubs}}<button type="button" class="type-chip" data-type="{{.}}">{{.}}</button>{{end}}</div>
+          <div class="ts-chips">{{range .Data.Hubs}}<button type="button" class="chip type-chip" data-type="{{.}}" aria-pressed="false">{{.}}</button>{{end}}</div>
         </section>
       </div>
       <script type="application/json">{{json .Data.Index}}</script>
@@ -102,8 +102,8 @@
       <div class="mod-group">
         <h3><span class="modtag">{{.Name}}</span> <span class="muted">{{range $i, $f := .Files}}{{if $i}}, {{end}}{{$f}}{{end}}</span></h3>
         <div class="type-list">
-          {{range .Types}}<button type="button" class="type-chip" data-type="{{.}}">{{.}}</button>{{end}}
-          {{range .Extends}}<button type="button" class="type-chip ext" data-type="{{.Type}}" title="This module adds {{join .Relations ", "}} to {{.Type}} (extend type)">+ {{.Type}}</button>{{end}}
+          {{range .Types}}<button type="button" class="chip type-chip" data-type="{{.}}" aria-pressed="false">{{.}}</button>{{end}}
+          {{range .Extends}}<button type="button" class="chip type-chip ext" data-type="{{.Type}}" aria-pressed="false" title="This module adds {{join .Relations ", "}} to {{.Type}} (extend type)">+ {{.Type}}</button>{{end}}
         </div>
       </div>
       {{end}}
@@ -111,7 +111,7 @@
     {{else}}
     <div class="type-find">
       <div class="type-list">
-        {{range .Model.TypeNames}}<button type="button" class="type-chip" data-type="{{.}}">{{.}}</button>{{end}}
+        {{range .Model.TypeNames}}<button type="button" class="chip type-chip" data-type="{{.}}" aria-pressed="false">{{.}}</button>{{end}}
       </div>
     </div>
     {{end}}

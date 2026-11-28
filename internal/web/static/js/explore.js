@@ -60,7 +60,7 @@ function canvasShown(which) {
 
 /** Marks t as the selected type among the chips, and remembers it as recent. @param {string} t */
 function markType(t) {
-  $$('.type-chip').forEach((c) => c.classList.toggle('on', c.dataset.type === t));
+  $$('.type-chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.type === t)));
   $(`.type-list .type-chip[data-type="${CSS.escape(t)}"]`)?.scrollIntoView({ block: 'nearest' });
   typeFinder()?.remember(t);
 }

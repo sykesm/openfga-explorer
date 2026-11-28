@@ -24,6 +24,11 @@ func TestBrowserExplore(t *testing.T) {
 	// Choosing a type loads its panel; the instance picker is one click away.
 	b.run(chromedp.Click(`.type-chip[data-type="group"]`, chromedp.ByQuery))
 	b.waitFor("type panel", `document.querySelector('#type-panel [data-selected-type="group"]')`)
+	// The chosen type's chips are pressed (announced as selected), and only those.
+	b.waitFor("pressed chip", `[...document.querySelectorAll('.type-chip[aria-pressed="true"]')].every((c) => c.dataset.type === "group") && !!document.querySelector('.type-chip[data-type="group"][aria-pressed="true"]')`)
+	if n := eval[int](b, `document.querySelectorAll('.type-chip:not([aria-pressed])').length`); n != 0 {
+		t.Errorf("%d type chips have no aria-pressed state", n)
+	}
 	b.settled()
 	b.run(chromedp.Click(`#type-panel .picker-q`, chromedp.ByQuery))
 
@@ -966,8 +971,8 @@ func TestBrowserFillContrast(t *testing.T) {
 			b.open("~/explore?type=folder")
 			measure("selected type", "#schema-canvas", ".sel")
 			b.waitFor("type chip", `!!document.querySelector('.type-chip[data-type="folder"]')`)
-			b.run(chromedp.Evaluate(`document.querySelector('.type-chip[data-type="folder"]').classList.add('on')`, nil))
-			measure("selected type chip", "", `.type-chip.on`)
+			b.run(chromedp.Evaluate(`document.querySelector('.type-chip[data-type="folder"]').setAttribute('aria-pressed', 'true')`, nil))
+			measure("selected type chip", "", `.type-chip[aria-pressed="true"]`)
 			b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007`)
 			measure("subject node", "#trace-canvas", ".subject")
 			measure("primary button", "", `#explain-btn`)

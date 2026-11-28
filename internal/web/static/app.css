@@ -370,15 +370,16 @@ tr.rel-target > th, tr.rel-target > td { background: color-mix(in srgb, var(--ac
 .ts-remove { border: 0; padding: 0 6px; color: var(--muted); font-size: var(--fs-lg); }
 .ts-remove:hover { color: var(--fg); }
 .ts-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.type-chip { font-family: var(--mono); font-size: var(--fs-sm); padding: 3px 9px; border-radius: var(--radius-pill); min-height: 24px; }
-.type-chip.on { background: var(--accent); color: var(--on-fill); border-color: var(--accent); }
+/* Chips: rounded buttons for types and modules. A type chip is pressed
+   (aria-pressed) while its type is the one shown. */
+.chip { font-family: var(--mono); font-size: var(--fs-sm); padding: 3px 9px; border-radius: var(--radius-pill); min-height: 24px; }
+.type-chip[aria-pressed="true"] { background: var(--accent); color: var(--on-fill); border-color: var(--accent); }
 .type-chip.ext { border-style: dashed; color: var(--muted); }
-.type-chip.ext.on { color: var(--on-fill); border-style: solid; }
+.type-chip.ext[aria-pressed="true"] { color: var(--on-fill); border-style: solid; }
 .type-chip.nudge { animation: nudge .6s ease 2; }
 @keyframes nudge { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); } }
 .rel-tag { font-size: var(--fs-xs); margin-left: 6px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--soft); color: var(--muted); }
-.type-chip.on .rel-tag { background: transparent; color: inherit; }
-.mod-chip { font-family: var(--mono); font-size: var(--fs-sm); padding: 2px 9px; border-radius: var(--radius-pill); }
+.type-chip[aria-pressed="true"] .rel-tag { background: transparent; color: inherit; }
 .mod-group h3 { margin: 10px 0 6px; text-transform: none; letter-spacing: 0; }
 .mod-group .muted { font-family: var(--mono); font-size: var(--fs-xs); }
 .type-details { margin-top: 12px; }
