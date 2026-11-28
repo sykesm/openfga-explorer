@@ -7,7 +7,7 @@
 import { $, $$, baseOpts, color, esc, fitCapped, pal, reducedMotion, scrollBehavior, session, stateKey, store, whenLoaded } from './core.js';
 import { onEscape, onKey } from './shortcuts.js';
 import { applyFolds, expandFold, frameReadable, READABLE_ZOOM, reveal, traceLayout, traceStyle } from './tracegraph.js';
-import { PathFlow, Player } from './traceplayer.js';
+import { PathFlow, Player, ViewOwner } from './traceplayer.js';
 import { initResizer, tabsOf } from './ui.js';
 
 /**
@@ -23,7 +23,7 @@ import { initResizer, tabsOf } from './ui.js';
  * @param {FgaTrace} t @param {HTMLButtonElement} btn
  */
 function toggleGrants(t, btn) {
-  const { cy, tree, player: { flow } } = /** @type {TraceView} */ (t.view);
+  const { cy, tree, owner } = /** @type {TraceView} */ (t.view);
   const on = btn.getAttribute('aria-pressed') !== 'true';
   btn.setAttribute('aria-pressed', String(on));
   const grants = cy.edges('.grant');
@@ -41,7 +41,7 @@ function toggleGrants(t, btn) {
   $('.tl.grant-line', tree)?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
   // Bring the granting tuples into view (the list finds the others).
   const shown = grants.union(grants.connectedNodes());
-  flow.userView = true;
+  owner.person();
   cy.stop();
   cy.animate({ fit: { eles: shown, padding: 80 }, duration: reducedMotion() ? 0 : 300,
     complete: () => { if (cy.zoom() > 1.2) { cy.zoom(1.2); cy.center(shown); } } });
@@ -129,11 +129,11 @@ function savePNG(t, cy) {
 
 /**
  * A drawn trace. steps is the Why steps' part in a graph tap (linkSteps).
- * @typedef {{ cy: any, player: Player, tree: Element, folds: Fold[], sig: string, steps?: { tapped(target: any): void } }} TraceView
+ * @typedef {{ cy: any, player: Player, owner: ViewOwner, tree: Element, folds: Fold[], sig: string, steps?: { tapped(target: any): void } }} TraceView
  */
 
 /** Fits the whole graph; the view is the person's from then on. @param {FgaTrace} t */
-const fitTrace = (t) => { if (t.view) { t.view.player.flow.userView = true; fitCapped(t.view.cy, undefined, 24, 1.3); } };
+const fitTrace = (t) => { if (t.view) { t.view.owner.person(); fitCapped(t.view.cy, undefined, 24, 1.3); } };
 
 /**
  * Collapses or opens the reading pane (Why, Text trace, Who else?).
@@ -152,14 +152,13 @@ function togglePanel(t, collapse) {
 }
 
 /**
- * Resizes the graph to its box. A view the person set keeps its zoom and the
- * point at its center; otherwise the graph is framed (or fitted) again.
+ * Resizes the graph to its box. A view the trace no longer frames keeps its
+ * zoom and the point at its center; otherwise the graph is framed again.
  * @param {TraceView} v
  */
 function resizeGraph(v) {
-  const { cy } = v;
-  const { flow } = v.player;
-  if (!flow.userView) {
+  const { cy, owner, player: { flow } } = v;
+  if (owner.framing) {
     cy.resize();
     if (flow.started) flow.frame(); else frameReadable(cy);
     return;
@@ -216,7 +215,7 @@ function selectNode(t, n, { zoom = false } = {}) {
   showView(t, 'graph'); // on phones, the graph is where the node is
   const v = /** @type {TraceView} */ (t.view);
   const { cy } = v;
-  v.player.flow.userView = true;
+  v.owner.person();
   if (n.style('display') === 'none' && reveal(cy, n.id())) traceLayout(cy);
   cy.elements().unselect();
   n.select();
@@ -253,7 +252,7 @@ function stepElements({ cy, player }, li) {
  */
 function linkSteps(t) {
   const v = /** @type {TraceView} */ (t.view);
-  const { cy, player: { flow } } = v;
+  const { cy, owner } = v;
   const facts = $('#rpanel-why', t);
   if (!facts) return;
   /** @type {Element | null} the pinned step */
@@ -289,7 +288,7 @@ function linkSteps(t) {
     light(li);
     const eles = stepElements(v, li);
     const top = cy.getElementById(ids[0]);
-    flow.userView = true;
+    owner.person();
     cy.elements().unselect();
     top.select();
     showDetail(t, top);
@@ -567,7 +566,8 @@ class FgaTrace extends HTMLElement {
 }
 
 /**
- * Draws the trace.
+ * Draws the trace, then wires its parts: the replay bar (wirePlayer), the
+ * graph (wireGraph), and the reading pane (wireReading).
  * @param {FgaTrace} t
  * @param {{ replay?: boolean, restore?: boolean }} [opts] replay: animate the walk if the viewer allows it;
  *   restore: put back the view kept for this result (coming back to the page)
@@ -595,13 +595,36 @@ function renderTrace(t, { replay = true, restore = false } = {}) {
   const farZoom = () => cy.elements().toggleClass('far', cy.zoom() < 0.55);
   cy.on('zoom', farZoom);
   farZoom();
-  const flow = new PathFlow(cy, tree);
+  const owner = new ViewOwner();
+  const flow = new PathFlow(cy, tree, owner);
   const player = new Player(cy, data.steps, tree, flow, t);
-  // The person moves the graph: the view is theirs (not reframed, not followed).
-  cy.on('scrollzoom pinchzoom dragpan', () => { flow.userView = true; player.heldView = true; });
-  const view = { cy, player, tree, folds: data.folds || [], sig };
+  /** @type {TraceView} */
+  const view = { cy, player, owner, tree, folds: data.folds || [], sig };
   t.view = view;
 
+  wirePlayer(t, view, replay);
+  wireGraph(t, view);
+  wireReading(t, view);
+  // Last, so nothing above (panel width, panel state) refits the restored view.
+  if (kept) { restoreView(t, cy, kept, 'viewport'); owner.person(); }
+  keepView(view);
+  noteOutOfView(t);
+  // Phones: the reading pane or the graph (the last one chosen, else the pane).
+  $('.view-switch', t)?.addEventListener('click', (e) => {
+    const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-view]'));
+    if (b) showView(t, b.dataset.view === 'graph' ? 'graph' : 'read');
+  });
+  showView(t, store.get('phoneView', 'read') === 'graph' ? 'graph' : 'read');
+}
+
+/**
+ * The replay bar: its options (focus on the path, speed, replay on load),
+ * the scrubber, and its buttons. Starts the replay, or shows the result as
+ * it ends.
+ * @param {FgaTrace} t @param {TraceView} v @param {boolean} replay
+ */
+function wirePlayer(t, { cy, player }, replay) {
+  const { flow } = player;
   const focus = /** @type {HTMLInputElement | null} */ ($('.player [data-act="focus"]', t));
   if (focus) {
     focus.checked = store.get('focusPath', true);
@@ -647,8 +670,41 @@ function renderTrace(t, { replay = true, restore = false } = {}) {
       default:
     }
   });
+}
 
+/**
+ * The graph: the person moving it, taps, the details card, and the
+ * granting tuples button.
+ * @param {FgaTrace} t @param {TraceView} v
+ */
+function wireGraph(t, { cy, owner }) {
+  // The person moves the graph: the view is theirs (not reframed, not followed).
+  cy.on('scrollzoom pinchzoom dragpan', () => owner.person());
   cy.on('tap', (/** @type {any} */ e) => onGraphTap(t, e));
+  $('#node-detail', t)?.addEventListener('click', (/** @type {any} */ e) => {
+    if (e.target.closest('.close')) clearDetail(t);
+    // A granting tuple from the list: find it in the graph.
+    const item = e.target.closest('[data-edge]');
+    const edge = item && cy.getElementById(item.dataset.edge);
+    if (edge?.nonempty()) {
+      owner.person();
+      cy.elements('.hl').removeClass('hl');
+      edge.addClass('hl');
+      cy.animate({ center: { eles: edge }, zoom: Math.max(cy.zoom(), 0.9), duration: reducedMotion() ? 0 : 220 });
+    }
+  });
+  const grantsBtn = /** @type {HTMLButtonElement | null} */ ($('#trace-graph [data-act="show-grants"]', t));
+  grantsBtn?.addEventListener('click', () => toggleGrants(t, grantsBtn));
+}
+
+/**
+ * The reading pane: the text trace (hover lights a node, a click selects
+ * it, keys move), the Why steps (linkSteps), hiding and showing the pane,
+ * and its width.
+ * @param {FgaTrace} t @param {TraceView} v
+ */
+function wireReading(t, v) {
+  const { cy, tree } = v;
   tree.addEventListener('mouseover', (/** @type {any} */ e) => {
     const l = e.target.closest('.tl');
     cy.elements('.hl').removeClass('hl');
@@ -660,26 +716,12 @@ function renderTrace(t, { replay = true, restore = false } = {}) {
     const n = l && cy.getElementById(l.dataset.node);
     if (n?.length) selectNode(t, n, { zoom: true });
   });
-  $('#node-detail', t)?.addEventListener('click', (/** @type {any} */ e) => {
-    if (e.target.closest('.close')) clearDetail(t);
-    // A granting tuple from the list: find it in the graph.
-    const item = e.target.closest('[data-edge]');
-    const edge = item && cy.getElementById(item.dataset.edge);
-    if (edge?.nonempty()) {
-      flow.userView = true;
-      cy.elements('.hl').removeClass('hl');
-      edge.addClass('hl');
-      cy.animate({ center: { eles: edge }, zoom: Math.max(cy.zoom(), 0.9), duration: reducedMotion() ? 0 : 220 });
-    }
-  });
-  const grantsBtn = /** @type {HTMLButtonElement | null} */ ($('#trace-graph [data-act="show-grants"]', t));
-  grantsBtn?.addEventListener('click', () => toggleGrants(t, grantsBtn));
+  initTreeKeys(t);
+  v.steps = linkSteps(t);
   $('.inspector', t)?.addEventListener('click', (/** @type {any} */ e) => {
     if (e.target.closest('.insp-head [data-act="toggle-panel"]')) togglePanel(t);
   });
   $('.panel-rail', t)?.addEventListener('click', () => togglePanel(t, false));
-  initTreeKeys(t);
-  view.steps = linkSteps(t);
   togglePanel(t, store.get('readingCollapsed', false));
   const views = /** @type {HTMLElement | null} */ ($('.trace-views', t));
   const setTextW = (/** @type {number} */ w) => { if (views) sizeHolder(views).style.setProperty('--text-w', `${Math.round(Math.max(w, 260))}px`); return w; };
@@ -687,16 +729,6 @@ function renderTrace(t, { replay = true, restore = false } = {}) {
     const r = (views || t).getBoundingClientRect();
     return setTextW(Math.min(x - r.left, r.width * 0.7));
   }, setTextW, 'readingWidth', () => cy.resize());
-  // Last, so nothing above (panel width, panel state) refits the restored view.
-  if (kept) { restoreView(t, cy, kept, 'viewport'); flow.userView = true; }
-  keepView(view);
-  noteOutOfView(t);
-  // Phones: the reading pane or the graph (the last one chosen, else the pane).
-  $('.view-switch', t)?.addEventListener('click', (e) => {
-    const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-view]'));
-    if (b) showView(t, b.dataset.view === 'graph' ? 'graph' : 'read');
-  });
-  showView(t, store.get('phoneView', 'read') === 'graph' ? 'graph' : 'read');
 }
 
 /**
@@ -711,7 +743,7 @@ function noteOutOfView(t) {
   const note = /** @type {HTMLElement | null} */ ($('.graph-note', t));
   const v = t.view;
   if (!note || !v) return;
-  const { cy, player: { flow } } = v;
+  const { cy, owner, player: { flow } } = v;
   let queued = 0;
   const check = () => {
     queued = 0;
@@ -719,7 +751,7 @@ function noteOutOfView(t) {
     const e = cy.extent();
     const bb = (flow.started ? flow.nodes.union(flow.edges) : cy.elements(':visible')).boundingBox();
     const out = bb.x1 < e.x1 - 1 || bb.x2 > e.x2 + 1 || bb.y1 < e.y1 - 1 || bb.y2 > e.y2 + 1;
-    note.hidden = flow.userView || !out;
+    note.hidden = !owner.framing || !out;
   };
   cy.on('viewport resize', () => { if (!queued) queued = requestAnimationFrame(check); });
   check();

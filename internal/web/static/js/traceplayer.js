@@ -8,22 +8,46 @@ import { readableView } from './tracegraph.js';
 /** @typedef {import('./tracegraph.js').Step} Step */
 
 /**
+ * Who moves the graph's view. It starts as the trace's own: it frames the
+ * graph readably, zooms to the granting path when the replay ends, and
+ * frames again when the graph's box changes size ('trace'). Stepping, going
+ * back, or scrubbing hands it to the replay, which keeps the node it shows
+ * in view but no longer frames the graph ('replay'). Once the person moves
+ * the graph (zooms, pans, fits, selects, pins a step), it is theirs and
+ * nothing moves it ('person') until they ask the replay to move again.
+ */
+export class ViewOwner {
+  constructor() {
+    /** @type {'trace' | 'replay' | 'person'} */
+    this.who = 'trace';
+  }
+  /** The trace may frame the graph (readable view, granting path, refit on resize). */
+  get framing() { return this.who === 'trace'; }
+  /** The replay may pan to keep the node it shows in view. */
+  get following() { return this.who !== 'person'; }
+  /** The person took the view. */
+  person() { this.who = 'person'; }
+  /** Step, back or scrub: the replay moves the view, the trace frames it no more. */
+  replay() { this.who = 'replay'; }
+  /** Play: the replay follows again, without taking the framing back. */
+  resume() { if (this.who === 'person') this.who = 'replay'; }
+}
+
+/**
  * PathFlow keeps the focus on how access was granted: once the replay ends
  * with an allowed decision, the granting path (elements the server marked
  * "flowpath") gets dashes flowing in the direction of the arrows and a glow
  * travelling from the object down to the user. The rest is only dimmed.
  */
 export class PathFlow {
-  /** @param {any} cy @param {Element} tree */
-  constructor(cy, tree) {
+  /** @param {any} cy @param {Element} tree @param {ViewOwner} owner */
+  constructor(cy, tree, owner) {
     this.cy = cy;
     this.tree = tree;
+    this.owner = owner;
     this.raf = 0;
     this.focus = true;
     this.started = false;
-    // Set once the person takes charge of the view (zooms, pans, fits,
-    // selects, or steps): from then on the view is theirs and is not reframed.
-    this.userView = false;
     this.edges = cy.edges('.flowpath');
     this.nodes = cy.nodes('.flowpath');
   }
@@ -66,7 +90,7 @@ export class PathFlow {
    * path too long to show readably is shown from its top (readableView).
    */
   frame() {
-    if (this.userView) return;
+    if (!this.owner.framing) return;
     const eles = this.nodes.union(this.edges);
     this.cy.stop();
     this.cy.animate({ ...readableView(this.cy, eles, 60, 1.4), duration: reducedMotion() ? 0 : 450, easing: 'ease-in-out-cubic' });
@@ -96,6 +120,7 @@ export class Player {
     this.steps = steps || [];
     this.tree = tree;
     this.flow = flow;
+    this.owner = flow.owner;
     this.root = root;
     this.i = 0;
     /** @type {number | null} */
@@ -128,9 +153,8 @@ export class Player {
     this.cur = [];
     /** When the status line was last rewritten (it is a live region: not every tick). */
     this.said = 0;
-    /** The node last brought into view (follow), and whether the person moved the graph during this replay. */
+    /** The node last brought into view (follow). */
     this.followed = null;
-    this.heldView = false;
   }
   reset() {
     this.pause();
@@ -237,14 +261,13 @@ export class Player {
    * in view. From the finished result, it starts the walk over.
    */
   step() {
-    this.flow.userView = true;
+    this.owner.replay();
     if (this.i >= this.steps.length || (this.i === 0 && !this.tree.classList.contains('animating'))) this.reset();
     if (!this.advance()) return false;
     this.follow();
     this.update();
     return true;
   }
-  /** Keeps the current node (and its text trace line) in view while stepping. */
   /**
    * Keeps the current node (and its text trace line) in view: when the node
    * is near or past the edge of the graph, the graph pans to center it. The
@@ -273,11 +296,6 @@ export class Player {
     return Math.min(600, total / Math.max(1, this.stops().length));
   }
   /**
-   * Plays on animation frames: each frame applies the steps that are due, in
-   * one batch, so a long walk (whose steps are due faster than frames) moves
-   * several steps a frame instead of queuing timers it cannot keep up with.
-   */
-  /**
    * Marks the edge the walk followed to node n (from the node visited just
    * before, else from any node already walked), clearing the last one; null
    * clears it. While playing, its dashes move (see play).
@@ -291,11 +309,16 @@ export class Player {
     const from = prev?.length ? into.filter((/** @type {any} */ e) => e.source().same(prev)) : this.cy.collection();
     this.walking = (from.length ? from : into).first().addClass('walking');
   }
+  /**
+   * Plays on animation frames: each frame applies the steps that are due, in
+   * one batch, so a long walk (whose steps are due faster than frames) moves
+   * several steps a frame instead of queuing timers it cannot keep up with.
+   */
   play() {
     if (this.timer) { this.pause(); return; }
     if (this.i === 0 || this.i >= this.steps.length) this.reset();
     // Follows the walk until the person moves the graph themselves (trace.js).
-    this.heldView = false;
+    this.owner.resume();
     let due = performance.now() + 120;
     const tick = (/** @type {number} */ now) => {
       this.timer = null;
@@ -311,7 +334,7 @@ export class Player {
         }
       }
       // Keep the node being evaluated in view, unless the person has taken the view.
-      if (!this.heldView && this.visiting[0] && this.visiting[0] !== this.followed) this.follow();
+      if (this.owner.following && this.visiting[0] && this.visiting[0] !== this.followed) this.follow();
       // The edge being walked: its dashes move toward the node (not with reduced motion).
       if (this.walking.length && !reducedMotion()) this.walking.style('line-dash-offset', -(now / 25) % 1000);
       this.timer = requestAnimationFrame(tick);
@@ -323,7 +346,7 @@ export class Player {
   pause() { if (this.timer) cancelAnimationFrame(this.timer); this.timer = null; this.update(); }
   /** Goes back one visible step (←), replaying silently up to it. */
   back() {
-    this.flow.userView = true;
+    this.owner.replay();
     // The last step that ends before where the replay is (from the finished
     // result, that is the last step).
     const target = this.stops().filter((e) => e < this.i).pop() ?? 0;
@@ -342,7 +365,7 @@ export class Player {
   seek(n) {
     const stops = this.stops();
     if (n >= stops.length) { this.final(); return; }
-    this.flow.userView = true;
+    this.owner.replay();
     const target = n <= 0 ? 0 : stops[n - 1];
     this.reset();
     for (let k = 0; k < target; k++) this.apply(this.steps[k]);
