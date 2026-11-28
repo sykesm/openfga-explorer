@@ -19,33 +19,34 @@
     </div>
     <details class="more-opts" {{if or .Context .Contextual}}open{{end}}>
       <summary>Context, contextual tuples &amp; walk options</summary>
+      {{/* Each option: its name (the label), its "?" help button beside it (outside the label, which would otherwise name the button), and the field. */}}
       <div class="grid2">
-        <label><span class="opt-cap">Request context {{template "opt-q" (dict "ID" "context" "Name" "Request context")}}</span><span class="muted">JSON — condition parameters</span>
-          <textarea name="context" rows="4" spellcheck="false" aria-describedby="h-context" placeholder='{"current_time": "2026-11-24T12:00:00Z", "user_ip": "10.1.2.3"}'>{{.Context}}</textarea></label>
-        <label><span class="opt-cap">Contextual tuples {{template "opt-q" (dict "ID" "contextual" "Name" "Contextual tuples")}}</span><span class="muted">one per line: user relation object [condition {json}]</span>
-          <textarea name="contextual" rows="4" spellcheck="false" aria-describedby="h-contextual" placeholder="user:anne viewer document:roadmap">{{.Contextual}}</textarea></label>
+        <div class="opt"><span class="opt-cap"><label for="opt-context">Request context</label>{{template "opt-q" (dict "ID" "context" "Name" "Request context")}}</span><span class="muted" id="hint-context">JSON — condition parameters</span>
+          <textarea id="opt-context" name="context" rows="4" spellcheck="false" aria-describedby="hint-context h-context" placeholder='{"current_time": "2026-11-24T12:00:00Z", "user_ip": "10.1.2.3"}'>{{.Context}}</textarea></div>
+        <div class="opt"><span class="opt-cap"><label for="opt-contextual">Contextual tuples</label>{{template "opt-q" (dict "ID" "contextual" "Name" "Contextual tuples")}}</span><span class="muted" id="hint-contextual">one per line: user relation object [condition {json}]</span>
+          <textarea id="opt-contextual" name="contextual" rows="4" spellcheck="false" aria-describedby="hint-contextual h-contextual" placeholder="user:anne viewer document:roadmap">{{.Contextual}}</textarea></div>
       </div>
       <div class="opts">
-        <label><span class="opt-cap">Evaluation order {{template "opt-q" (dict "ID" "order" "Name" "Evaluation order")}}</span>
-          <select name="order" aria-describedby="h-order">
+        <div class="opt"><span class="opt-cap"><label for="opt-order">Evaluation order</label>{{template "opt-q" (dict "ID" "order" "Name" "Evaluation order")}}</span>
+          <select id="opt-order" name="order" aria-describedby="h-order">
             <option value="guided" {{if eq .Order "guided"}}selected{{end}}>shortest explanation</option>
             <option value="model" {{if eq .Order "model"}}selected{{end}}>model order</option>
             <option value="all" {{if eq .Order "all"}}selected{{end}}>every path</option>
-          </select></label>
-        <label><span class="opt-cap">Verify with server Check {{template "opt-q" (dict "ID" "verify" "Name" "Verify with server Check")}}</span>
-          <select name="verify" aria-describedby="h-verify">
+          </select></div>
+        <div class="opt"><span class="opt-cap"><label for="opt-verify">Verify with server Check</label>{{template "opt-q" (dict "ID" "verify" "Name" "Verify with server Check")}}</span>
+          <select id="opt-verify" name="verify" aria-describedby="h-verify">
             <option value="all" {{if eq .Verify "all"}}selected{{end}}>every relation</option>
             <option value="root" {{if eq .Verify "root"}}selected{{end}}>root + undecided</option>
             <option value="none" {{if eq .Verify "none"}}selected{{end}}>off</option>
-          </select></label>
-        <label><span class="opt-cap">Consistency {{template "opt-q" (dict "ID" "consistency" "Name" "Consistency")}}</span>
-          <select name="consistency" aria-describedby="h-consistency">
+          </select></div>
+        <div class="opt"><span class="opt-cap"><label for="opt-consistency">Consistency</label>{{template "opt-q" (dict "ID" "consistency" "Name" "Consistency")}}</span>
+          <select id="opt-consistency" name="consistency" aria-describedby="h-consistency">
             <option value="">minimize latency</option>
             <option value="higher" {{if eq .Consistency "higher"}}selected{{end}}>higher consistency</option>
-          </select></label>
-        <label><span class="opt-cap">Call budget {{template "opt-q" (dict "ID" "max_calls" "Name" "Call budget")}}</span><input type="number" name="max_calls" value="{{.MaxCalls}}" min="10" max="5000" step="10" aria-describedby="h-max_calls"></label>
-        <label><span class="opt-cap">Edges per step {{template "opt-q" (dict "ID" "max_fanout" "Name" "Edges per step")}}</span><input type="number" name="max_fanout" value="{{.MaxFanout}}" min="1" max="1000" aria-describedby="h-max_fanout"></label>
-        <label><span class="opt-cap">Probe lookups {{template "opt-q" (dict "ID" "probe_limit" "Name" "Probe lookups")}}</span><input type="number" name="probe_limit" value="{{.ProbeLimit}}" min="1" max="1000" aria-describedby="h-probe_limit"></label>
+          </select></div>
+        <div class="opt"><span class="opt-cap"><label for="opt-max_calls">Call budget</label>{{template "opt-q" (dict "ID" "max_calls" "Name" "Call budget")}}</span><input id="opt-max_calls" type="number" name="max_calls" value="{{.MaxCalls}}" min="10" max="5000" step="10" aria-describedby="h-max_calls"></div>
+        <div class="opt"><span class="opt-cap"><label for="opt-max_fanout">Edges per step</label>{{template "opt-q" (dict "ID" "max_fanout" "Name" "Edges per step")}}</span><input id="opt-max_fanout" type="number" name="max_fanout" value="{{.MaxFanout}}" min="1" max="1000" aria-describedby="h-max_fanout"></div>
+        <div class="opt"><span class="opt-cap"><label for="opt-probe_limit">Probe lookups</label>{{template "opt-q" (dict "ID" "probe_limit" "Name" "Probe lookups")}}</span><input id="opt-probe_limit" type="number" name="probe_limit" value="{{.ProbeLimit}}" min="1" max="1000" aria-describedby="h-probe_limit"></div>
       </div>
       <div class="opt-helps">
         <p class="opt-help" id="h-context" hidden><b>Request context</b>: values for the parameters of conditions, as JSON (Check's <code>context</code>), for example the current time or the caller's IP address. A condition whose parameters are missing shows as “missing parameters” in the result.</p>

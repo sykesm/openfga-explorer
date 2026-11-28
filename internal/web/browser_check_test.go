@@ -559,8 +559,14 @@ func TestBrowserCheckOptionHelp(t *testing.T) {
 	b.run(chromedp.Evaluate(`document.querySelector('#check-form .more-opts').open = true`, nil))
 	// Every option control is described by a help paragraph that exists.
 	if bad := eval[[]string](b, `[...document.querySelectorAll('#check-form .more-opts textarea, #check-form .more-opts select, #check-form .more-opts input')]
-		.filter((c) => !document.getElementById(c.getAttribute('aria-describedby') || '-')?.textContent.trim()).map((c) => c.name)`); len(bad) > 0 {
+		.filter((c) => !(c.getAttribute('aria-describedby') || '-').split(' ').every((id) => document.getElementById(id)?.textContent.trim())).map((c) => c.name)`); len(bad) > 0 {
 		t.Errorf("options without help: %v", bad)
+	}
+	// Each option control is named by its own label (the "?" button sits
+	// outside it: inside, the label named the button instead).
+	if bad := eval[[]string](b, `[...document.querySelectorAll('#check-form .more-opts textarea, #check-form .more-opts select, #check-form .more-opts input')]
+		.filter((c) => c.labels.length !== 1 || c.labels[0].querySelector('button') || !c.labels[0].textContent.trim()).map((c) => c.name)`); len(bad) > 0 {
+		t.Errorf("options without a label of their own: %v", bad)
 	}
 	buttons := eval[[]string](b, `[...document.querySelectorAll('#check-form [data-act="opt-help"]')].map((q) => q.getAttribute('aria-controls'))`)
 	if len(buttons) != 8 {
@@ -572,7 +578,7 @@ func TestBrowserCheckOptionHelp(t *testing.T) {
 	// Each option's caption (name and "?") sits above its control, not into it.
 	for _, w := range []int64{1440, 1100} {
 		b.run(emulation.SetDeviceMetricsOverride(w, 800, 1, false))
-		if bad := eval[[]string](b, `[...document.querySelectorAll('#check-form .opts label')].filter((l) => {
+		if bad := eval[[]string](b, `[...document.querySelectorAll('#check-form .opts .opt')].filter((l) => {
 			const cap = l.querySelector('.opt-cap').getBoundingClientRect(), c = l.querySelector('select, input').getBoundingClientRect();
 			return cap.bottom > c.top + 1; }).map((l) => l.textContent.trim().split('\n')[0])`); len(bad) > 0 {
 			t.Errorf("at %dpx these captions run into their controls: %v", w, bad)

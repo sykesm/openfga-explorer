@@ -531,10 +531,10 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .more-opts { margin-top: 8px; }
 .more-opts summary { cursor: pointer; color: var(--muted); font-size: var(--fs-md); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
-.grid2 label { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-md); }
+.grid2 .opt { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-md); }
 /* Walk options: a grid of cells, each a caption (name and "?") above its control. */
 .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 18px; margin-top: 12px; font-size: var(--fs-md); align-items: end; }
-.opts label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.opts .opt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .opts select, .opts input[type=number] { width: 100%; }
 .opt-cap { display: block; min-height: 24px; line-height: 24px; }
 .opt-cap .opt-q { margin: 0 0 0 4px; }
