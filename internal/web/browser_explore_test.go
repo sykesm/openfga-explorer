@@ -912,3 +912,36 @@ func TestBrowserTypeComboEnter(t *testing.T) {
 	}
 	b.checkClean("type combo enter")
 }
+
+// TestBrowserInstanceGraphContrast: the open instance in the instance graph,
+// filled with its type's color, keeps its label legible (4.5:1) in both
+// themes. White labels once fell to 1.7:1 on the dark theme's light colors.
+func TestBrowserInstanceGraphContrast(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	const measure = `(() => {
+  const n = document.querySelector('#instance-canvas')._cyreg.cy.nodes('.current')[0];
+  const ctx = document.createElement('canvas').getContext('2d');
+  const rgb = (c) => { ctx.fillStyle = '#000'; ctx.fillStyle = c; const v = ctx.fillStyle;
+    return v.startsWith('#') ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : v.match(/[\d.]+/g).slice(0, 3).map(Number); };
+  const lum = (c) => { const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const l = [lum(rgb(n.style('color'))), lum(rgb(n.style('background-color')))].sort((a, b) => b - a);
+  return (l[0] + 0.05) / (l[1] + 0.05);
+})()`
+	for _, scheme := range []string{"light", "dark"} {
+		t.Run(scheme, func(t *testing.T) {
+			b.t = t
+			b.run(emulation.SetEmulatedMedia().WithFeatures([]*emulation.MediaFeature{
+				{Name: "prefers-color-scheme", Value: scheme}, {Name: "prefers-reduced-motion", Value: "reduce"}}))
+			for _, obj := range []string{"group&id=eng", "document&id=doc-0007", "folder&id=eng"} {
+				b.open("~/explore?type=" + obj)
+				b.waitFor("open instance", `document.querySelector('#instance-canvas')?._cyreg?.cy?.nodes('.current').length > 0`)
+				if c := eval[float64](b, measure); c < 4.5 {
+					t.Errorf("%s: open instance label contrast %.2f:1, want at least 4.5:1", obj, c)
+				}
+			}
+			b.checkClean(scheme)
+		})
+	}
+}
