@@ -614,3 +614,15 @@ func cutFields(s string, n int) (fields []string, rest string) {
 	}
 	return fields, rest
 }
+
+// handleRelationOptions returns <option>s for the relations of an object's type.
+func (s *Server) handleRelationOptions(w http.ResponseWriter, r *http.Request) {
+	v, _, err := s.resolve(r)
+	if err != nil {
+		s.fail(w, r, http.StatusBadGateway, err)
+		return
+	}
+	q := r.URL.Query()
+	v.Data = relOptions(v.Model, q.Get("object_type"), q.Get("user_type"), q.Get("relation"))
+	s.render(w, "relation-options", v)
+}

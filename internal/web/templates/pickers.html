@@ -1,0 +1,93 @@
+{{/* Shared by Check and Explore: the instance picker, its search results, and the relation choices for a type. */}}
+{{define "picker"}}{{$p := .P}}
+<fga-picker data-field="{{$p.Field}}" data-mode="{{$p.Mode}}">
+  <input type="hidden" name="field" value="{{$p.Field}}">
+  <input type="hidden" name="mode" value="{{$p.Mode}}">
+  {{if $p.Many}}
+  <div class="tcombo">
+    <input type="text" class="tcombo-q" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="tc-{{$p.Field}}"
+      aria-label="{{$p.Field}} type" value="{{$p.SelectedLabel}}" autocomplete="off" spellcheck="false"
+      title="Find a type by name or by one of its relations (“jira proj”, “can_approve”). ↑↓ to move, Enter to choose.">
+    <ul class="tcombo-list" id="tc-{{$p.Field}}" role="listbox" aria-label="{{$p.Field}} types" hidden></ul>
+  </div>
+  {{end}}
+  <select name="{{$p.Field}}_type" class="picker-type" aria-label="{{$p.Field}} type" {{if or (eq (len $p.Types) 1) $p.Many}}hidden{{end}}>
+    {{range $p.Types}}<option value="{{.Value}}" data-hint="{{.Hint}}" data-rels="{{.Rels}}" {{if eq .Value $p.Selected}}selected{{end}}>{{.Label}}</option>{{end}}
+  </select>
+  <input type="text" name="{{$p.Field}}_q" class="picker-q" autocomplete="off" spellcheck="false"
+    value="{{with $p.Value}}{{pickerText .}}{{end}}" placeholder="type an ID or prefix…" aria-label="{{$p.Field}} id"
+    hx-get="{{.Base}}/search" hx-trigger="input changed delay:200ms, focus" hx-target="next .picker-results"
+    hx-include="closest fga-picker" hx-sync="this:replace">
+  <input type="hidden" name="{{$p.Field}}" value="{{$p.Value}}" class="picker-value">
+  <div class="picker-results" role="listbox"></div>
+</fga-picker>
+{{end}}
+
+{{define "search-results"}}{{with .Data}}
+{{if .Err}}<div class="sr-note err">{{.Err}}</div>{{else}}
+{{if not .Continued}}
+<div class="sr-head">
+  {{if .NoSearch}}<b>{{.Type}}</b> · exact IDs only (no datastore configured)
+  {{else if .Browse}}<b>{{.Type}}</b> instances · first by ID · type to narrow
+  {{else}}<b>{{.Type}}</b> IDs starting with <code>{{.Normalized}}</code>{{end}}
+</div>
+{{end}}
+<ul class="sr">
+  {{if and .Typed (not .Continued) .Exists}}{{if and (deref .Exists) (not .InResults)}}
+  <li><button type="button" class="pick" data-value="{{.Type}}:{{.Normalized}}{{.Suffix}}" data-text="{{.Typed}}">
+    <span class="sr-id">{{displayID .Type .Normalized}}{{.Suffix}}</span>{{if ne .Typed .Normalized}} <code class="raw">{{.Normalized}}</code>{{end}}
+  </button></li>
+  {{end}}{{end}}
+  {{range .Recent}}
+  <li><button type="button" class="pick" data-value="{{$.Data.Type}}:{{.}}{{$.Data.Suffix}}" data-text="{{displayID $.Data.Type .}}"><span class="sr-k">recent</span> {{displayID $.Data.Type .}}{{$.Data.Suffix}}</button></li>
+  {{end}}
+  {{range .Results}}{{$d := displayID $.Data.Type .ID}}
+  <li><button type="button" class="pick" data-value="{{$.Data.Type}}:{{.ID}}{{$.Data.Suffix}}" data-text="{{$d}}">
+    <span class="sr-id">{{$d}}{{$.Data.Suffix}}</span>{{if ne $d .ID}} <code class="raw">{{.ID}}</code>{{end}}
+  </button></li>
+  {{end}}
+  {{if and .Typed (not .Continued) .Exists}}{{if not (deref .Exists)}}
+  <li class="sr-missing"><button type="button" class="pick missing" data-value="{{.Type}}:{{.Normalized}}{{.Suffix}}" data-text="{{.Typed}}"
+      title="Nothing in the store references this ID. Checking it will be denied unless contextual tuples grant access.">
+    <span class="warnc">No tuples reference <code>{{.Type}}:{{.Normalized}}</code>{{if ne .Typed .Normalized}} (from “{{.Typed}}”){{end}}</span>
+    <span class="muted">— use it anyway</span>
+  </button></li>
+  {{end}}{{end}}
+  {{if and .Typed (not .Continued) .ExistsUnsure}}
+  <li><button type="button" class="pick" data-value="{{.Type}}:{{.Normalized}}{{.Suffix}}" data-text="{{.Typed}}"
+      title="{{.Type}} can appear in more relations than were checked, so it may still be referenced.">
+    <span class="sr-id">{{displayID .Type .Normalized}}{{.Suffix}}</span> <span class="muted">— no tuples found in the first places checked; it may still exist</span>
+  </button></li>
+  {{end}}
+</ul>
+{{with .Page}}
+  {{if not .Complete}}
+  <div class="sr-note{{if not $.Data.Browse}} warnc{{end}}">{{if $.Data.Browse}}More instances exist.{{else}}Incomplete — {{.Note}}.{{end}}
+    <button type="button" class="linkish keep-scanning" hx-get="{{$.Base}}/search?{{$.Data.MoreQuery}}" hx-target="closest .picker-results" hx-swap="beforeend">{{if $.Data.Browse}}Show more{{else}}Keep scanning{{end}}</button></div>
+  {{else if .Results}}
+  <div class="sr-note">{{len .Results}} {{if $.Data.Browse}}instance{{if ne (len .Results) 1}}s{{end}} — that's all{{else}}match{{if ne (len .Results) 1}}es{{end}} · complete{{end}} · {{.Scanned}} IDs scanned</div>
+  {{end}}
+{{end}}
+{{if and (not .Continued) (or .NoSearch (and .Page (not .Results)))}}
+<div class="sr-explain">
+  {{if and .Page (not .Results)}}<p><b>No {{.Type}} instances {{if .Browse}}found in this store{{else}}start with <code>{{.Normalized}}</code>{{end}}.</b></p>{{end}}
+  {{if .NoSearch}}<p>Enter an exact {{.Type}} ID and choose <i>exact</i>. Listing and prefix search need a datastore connection (<code>--datastore-uri</code>).</p>{{end}}
+  {{$n := .Places}}
+  <details {{if le $n 4}}open{{end}}><summary>Where {{.Type}} IDs appear in tuples ({{$n}})</summary>
+  <ul>
+    {{if .AsObject}}<li>as the object of {{range $i, $r := .AsObject}}{{if $i}}, {{end}}<code>{{$r}}</code>{{end}}</li>{{end}}
+    {{range .AsUser}}<li>as the user of <code>{{.}}</code></li>{{end}}
+    {{if and (not .AsObject) (not .AsUser)}}<li>nowhere: no relation in this model accepts {{.Type}}, so it has no instances</li>{{end}}
+  </ul>
+  </details>
+</div>
+{{end}}
+{{end}}{{end}}{{end}}
+
+{{define "relation-opts"}}{{$o := .}}{{with .Type}}
+{{if $o.None}}<option value="" disabled selected>no {{.Name}} relation is reachable from {{$o.UserType}}</option>{{end}}
+{{range $k, $g := .ByKind}}
+<optgroup label="{{kindLabel $k}}">{{range $g}}{{$ok := $o.Enabled .Name}}<option value="{{.Name}}" {{if not $ok}}disabled title="{{$o.UserType}} can never hold {{.Name}}: no path in the model leads from {{$o.UserType}} to this relation"{{end}} {{if and $ok (eq .Name $o.Selected)}}selected{{end}}>{{.Name}}{{if not $ok}} — no path from {{$o.UserType}}{{end}}</option>{{end}}</optgroup>
+{{end}}{{end}}{{end}}
+
+{{define "relation-options"}}{{template "relation-opts" .Data}}{{end}}

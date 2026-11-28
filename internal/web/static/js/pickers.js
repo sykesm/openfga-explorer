@@ -12,7 +12,7 @@
 //                      means (Explore opens it, Check remembers the form)
 //   fgax:type-changed  the type changed (Check refreshes its relations)
 //
-// The server renders the parts the element expects (layout.html, "picker"):
+// The server renders the parts the element expects (pickers.html, "picker"):
 // .picker-type (a <select>, the source of truth for the type), an optional
 // .tcombo (type combobox: .tcombo-q and .tcombo-list), .picker-q (the ID
 // search box), .picker-value (the chosen "type:id") and .picker-results.
