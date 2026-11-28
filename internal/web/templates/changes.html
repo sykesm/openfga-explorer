@@ -4,9 +4,9 @@
   <p class="muted sm">Tuple writes and deletes from OpenFGA's change log, oldest first, {{.PageSize}} per page (up to twice that with a user type). The log doesn't record who made a change.</p>
   <form id="changes-form" class="changes-form" hx-get="{{$.Base}}/changes" hx-target="#changes-result" hx-push-url="true">
     <input type="hidden" name="tz" value="{{.TZ}}" class="tz-offset">
-    <fieldset class="seg-radio">
+    <fieldset class="seg">
       <legend class="sr-only">Time range</legend>
-      {{range $r := split "live 15m 1h 24h 7d custom" " "}}<label class="{{if eq $r $.Data.Range}}on{{end}}"><input type="radio" name="range" value="{{$r}}" {{if eq $r $.Data.Range}}checked{{end}}>
+      {{range $r := split "live 15m 1h 24h 7d custom" " "}}<label><input type="radio" name="range" value="{{$r}}" {{if eq $r $.Data.Range}}checked{{end}}>
         {{if eq $r "live"}}Live{{else if eq $r "custom"}}Between…{{else}}Last {{$r}}{{end}}</label>{{end}}
     </fieldset>
     <span class="custom-range" {{if ne .Range "custom"}}hidden{{end}}>

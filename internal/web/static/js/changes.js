@@ -13,7 +13,6 @@ export function initChanges() {
     const range = $('input[name="range"]:checked', form)?.value;
     const custom = $('.custom-range', form);
     if (custom) custom.hidden = range !== 'custom';
-    for (const l of $$('.seg-radio label', form)) l.classList.toggle('on', !!$('input:checked', l));
   };
   form.addEventListener('change', (e) => {
     sync();

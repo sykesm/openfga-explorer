@@ -110,16 +110,20 @@ func TestBrowserChanges(t *testing.T) {
 	if !eval[bool](b, `document.querySelector('.custom-range').hidden`) {
 		t.Error("custom fields should be hidden until chosen")
 	}
-	b.run(chromedp.Click(`.seg-radio input[value="24h"]`, chromedp.ByQuery))
+	b.run(chromedp.Click(`fieldset.seg input[value="24h"]`, chromedp.ByQuery))
 	b.waitFor("first page", `document.querySelectorAll('#change-rows tr.op-write').length === 50 && location.search.includes('range=24h')`)
 	if eval[string](b, `document.querySelector('.tz-offset').value`) == "" {
 		t.Error("the browser's timezone should be sent")
+	}
+	// The checked range looks selected (CSS :has, no script), and only it.
+	if got := eval[string](b, `[...document.querySelectorAll('fieldset.seg label')].filter((l) => getComputedStyle(l).fontWeight === '600').map((l) => l.querySelector('input').value).join()`); got != "24h" {
+		t.Errorf("selected ranges = %q, want 24h", got)
 	}
 	first := eval[string](b, `document.querySelector('#change-rows tr td:nth-child(3)').textContent`)
 	b.settled() // htmx must have taken over the link, or it navigates
 	b.run(chromedp.Click(`.pager a`, chromedp.ByQuery))
 	b.waitFor("second page", `location.search.includes('token=') && document.querySelector('#change-rows tr td:nth-child(3)').textContent !== `+fmt.Sprintf("%q", first))
-	b.run(chromedp.Click(`.seg-radio input[value="custom"]`, chromedp.ByQuery))
+	b.run(chromedp.Click(`fieldset.seg input[value="custom"]`, chromedp.ByQuery))
 	b.waitFor("custom fields", `!document.querySelector('.custom-range').hidden`)
 	b.checkClean("changes")
 }
