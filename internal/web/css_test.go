@@ -2,6 +2,7 @@ package web
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -52,6 +53,45 @@ func TestLayoutSpacing(t *testing.T) {
 				t.Errorf("no rule for %s", sel)
 			} else if !strings.Contains(string(rule[1]), "var("+tok+")") {
 				t.Errorf("%s does not use var(%s)", sel, tok)
+			}
+		}
+	}
+}
+
+// TestColorsFromTokens: colors are defined once per theme, in the :root
+// blocks, and everything else uses the tokens. A literal white in a rule
+// once looked fine in the light theme and failed contrast in the dark.
+func TestColorsFromTokens(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	literal := regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|:\s*(white|black)\b`)
+	rules := regexp.MustCompile(`(?s):root \{.*?\n\s*\}`).ReplaceAll(css, nil)
+	rules = regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAll(rules, nil)
+	for line := range strings.SplitSeq(string(rules), "\n") {
+		if literal.MatchString(line) {
+			t.Errorf("color literal outside the :root token blocks: %s", strings.TrimSpace(line))
+		}
+	}
+	// Graph styles read the palette from CSS (core.js pal, categoricalColor).
+	js, err := filepath.Glob("static/js/*.js")
+	if err != nil || len(js) == 0 {
+		t.Fatal("no browser modules found", err)
+	}
+	quoted := regexp.MustCompile("['\"`](#[0-9a-fA-F]{3,8}|(rgba?|hsla?)\\(\\d[^'\"`]*|white|black)['\"`]")
+	for _, f := range js {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(src), "\n") {
+			// core.js resets a canvas fill to parse colors and blends tokens.
+			if filepath.Base(f) == "core.js" && strings.Contains(line, "mixCtx.fillStyle = '#000'") {
+				continue
+			}
+			if m := quoted.FindString(line); m != "" {
+				t.Errorf("%s:%d: color literal %s; read it from a CSS token (core.js pal)", f, i+1, m)
 			}
 		}
 	}
