@@ -1593,3 +1593,28 @@ func TestBrowserSplitResize(t *testing.T) {
 		b.checkClean(c.pane)
 	}
 }
+
+// TestBrowserCheckBack: after two checks on the page, Back shows the first
+// one with its graph drawn. htmx's history snapshot once put back the old
+// graph's drawing surface over the redrawn graph, hiding it.
+func TestBrowserCheckBack(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open(`~/check`)
+	run := func(object string) {
+		b.run(chromedp.Evaluate(`(() => { const f = document.querySelector('#check-form');
+			const set = (n, v) => { f.querySelector('[name="' + n + '"]').value = v; };
+			set('user', 'user:eng-002'); set('relation', 'can_view'); set('object', '`+object+`'); htmx.trigger(f, 'submit'); })()`, nil))
+		b.waitFor(object, `document.querySelector('#check-result .verdict')?.dataset.object === '`+object+`' && document.querySelector('#trace-canvas')?._cyreg?.cy?.nodes(':visible').length > 0`)
+	}
+	run("document:doc-0007")
+	run("document:doc-0004")
+	b.run(chromedp.Evaluate(`history.back()`, nil))
+	// Back reloads the page: wait for the new one.
+	b.run(chromedp.Sleep(500*time.Millisecond), chromedp.WaitReady(`html[data-ready="true"]`, chromedp.ByQuery))
+	b.waitFor("first check again", `new URLSearchParams(location.search).get('object') === 'document:doc-0007' && document.querySelector('#check-result .verdict')?.dataset.object === 'document:doc-0007' && document.querySelector('#trace-canvas')?._cyreg?.cy?.nodes(':visible').length > 0`)
+	if n := eval[int](b, `document.querySelector('#trace-canvas').children.length`); n != 1 {
+		t.Errorf("the graph's box holds %d drawing surfaces, want 1 (a stale one covers the graph)", n)
+	}
+	b.checkClean("back")
+}

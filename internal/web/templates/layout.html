@@ -11,7 +11,11 @@
 <link id="__________cytoscape_stylesheet" rel="stylesheet" href="{{asset "app.css"}}">
 {{/* No inline styles from htmx either: no indicator stylesheet, and no
      settling of style attributes (Cytoscape sets them on its canvases). */}}
-<meta name="htmx-config" content='{"includeIndicatorStyles": false, "attributesToSettle": ["class", "width", "height"]}'>
+{{/* No htmx history snapshots: Back and Forward reload the page, so a
+     check re-runs from its URL. A snapshot copied the live graph's drawing
+     surface without the graph (it hid the redrawn one), and kept the
+     store's data in the tab's storage. */}}
+<meta name="htmx-config" content='{"includeIndicatorStyles": false, "attributesToSettle": ["class", "width", "height"], "historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
 <script src="{{asset "vendor/htmx.min.js"}}" defer></script>
 <script src="{{asset "vendor/cytoscape.min.js"}}" defer></script>
 <script src="{{asset "vendor/cytoscape-dagre.js"}}" defer></script>
