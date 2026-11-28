@@ -186,15 +186,17 @@ function showView(t, which) {
 
 /**
  * The person chose something in the graph (a node, a Why step, the
- * granting tuples): the view is theirs, and a running replay pauses so it
- * does not repaint over their choice. Play resumes it. (Moving the view,
- * by zooming, panning or fitting, only stops the replay following.)
+ * granting tuples): the view is theirs; a running replay pauses so it does
+ * not repaint over their choice, and the granting path stops moving (it
+ * stays marked). Play resumes. (Moving the view, by zooming, panning or
+ * fitting, only stops the replay following.)
  * @param {FgaTrace} t
  */
 function personTakesOver(t) {
   if (!t.view) return;
   t.view.owner.person();
   t.view.player.pause();
+  t.view.player.flow.still();
 }
 
 /** Selects a node from the text trace or the graph. @param {FgaTrace} t @param {any} n @param {{ zoom?: boolean }} [opts] */

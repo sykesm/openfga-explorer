@@ -95,6 +95,21 @@ export class PathFlow {
     this.cy.stop();
     this.cy.animate({ ...readableView(this.cy, eles, 60, 1.4), duration: reducedMotion() ? 0 : 450, easing: 'ease-in-out-cubic' });
   }
+  /**
+   * Stops the motion and keeps the path marked, as with reduced motion: the
+   * person chose something to look at, and the dashes and glow would pull
+   * the eye away from it. start() sets it moving again.
+   */
+  still() {
+    if (!this.raf) return;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    if (this.cy.destroyed()) return;
+    this.cy.batch(() => {
+      this.edges.removeStyle('line-dash-offset');
+      this.nodes.style('underlay-opacity', 0.22);
+    });
+  }
   stop() {
     cancelAnimationFrame(this.raf);
     this.raf = 0;

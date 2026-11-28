@@ -1658,3 +1658,39 @@ func TestBrowserChoosingPausesReplay(t *testing.T) {
 	}
 	b.checkClean("choosing pauses the replay")
 }
+
+// TestBrowserChoosingStillsPathFlow: the granting path's flowing dashes and
+// travelling glow stop when the person chooses something to look at (a Why
+// step's ◎, a node), and the path stays marked. They once kept pulsing
+// over the choice.
+func TestBrowserChoosingStillsPathFlow(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open("~/check")
+	b.run(chromedp.Evaluate(`localStorage.setItem('fgax.autoplay', 'false')`, nil))
+	b.run(emulation.SetEmulatedMedia().WithFeatures([]*emulation.MediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}))
+	const flow = `document.querySelector('fga-trace').view.player.flow`
+	const glow = `[...` + flow + `.nodes].map((n) => n.style('underlay-opacity')).join()`
+	choices := map[string]string{
+		"a Why step": `document.querySelector('#rpanel-why li.step[data-nodes] > .step-loc').click()`,
+		"a node":     `document.querySelector('#trace-canvas')._cyreg.cy.nodes('.flowpath')[1].emit('tap')`,
+	}
+	for what, choose := range choices {
+		b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007`)
+		b.waitFor("path flowing", `!!document.querySelector('fga-trace')?.view && `+flow+`.raf !== 0`)
+		b.run(chromedp.Evaluate("void "+choose, nil))
+		b.run(chromedp.Sleep(100 * time.Millisecond))
+		if eval[bool](b, flow+`.raf !== 0`) {
+			t.Errorf("after choosing %s the granting path is still animating", what)
+		}
+		before := eval[string](b, glow)
+		b.run(chromedp.Sleep(400 * time.Millisecond))
+		if after := eval[string](b, glow); after != before {
+			t.Errorf("after choosing %s the glow still moves (%s → %s)", what, before, after)
+		}
+		if !eval[bool](b, flow+`.edges.every((e) => e.hasClass('flow'))`) {
+			t.Errorf("after choosing %s the granting path is no longer marked", what)
+		}
+	}
+	b.checkClean("choosing stills the path")
+}
