@@ -183,3 +183,54 @@ func TestBrowserCapture(t *testing.T) {
 	b.waitFor("passes", `document.querySelector('.scn-summary h2')?.textContent.includes('All 1 passed')`)
 	b.checkClean("capture")
 }
+
+// semanticsJS lists what a page gets wrong about its structure: not one h1,
+// skipped heading levels, duplicate IDs, form controls without a name (a
+// label, aria-label or aria-labelledby; a title or placeholder does not
+// count), unnamed asides, controls inside controls, and click targets that
+// are not buttons or links. Template contents are not part of the page.
+const semanticsJS = `(() => {
+  const live = (sel) => [...document.querySelectorAll(sel)].filter((e) => !e.closest('template'));
+  const issues = [];
+  const h1 = live('h1').length;
+  if (h1 !== 1) issues.push(h1 + ' h1 elements');
+  let last = 0;
+  for (const h of live('h1,h2,h3,h4,h5,h6')) {
+    const l = +h.localName[1];
+    if (last && l > last + 1) issues.push('h' + l + ' after h' + last + ': ' + h.textContent.trim().slice(0, 40));
+    last = l;
+  }
+  const ids = {};
+  for (const e of live('[id]')) ids[e.id] = (ids[e.id] || 0) + 1;
+  for (const [id, n] of Object.entries(ids)) if (n > 1) issues.push('id "' + id + '" used ' + n + ' times');
+  for (const c of live('input:not([type=hidden]), select, textarea')) {
+    if (!c.labels?.length && !c.getAttribute('aria-label') && !c.getAttribute('aria-labelledby')) issues.push('unnamed control: ' + c.outerHTML.slice(0, 80));
+  }
+  for (const a of live('aside')) if (!a.getAttribute('aria-label') && !a.getAttribute('aria-labelledby')) issues.push('unnamed aside: ' + a.className);
+  for (const c of live('button button, button a, a button, a a, label label')) issues.push(c.localName + ' inside a control: ' + c.outerHTML.slice(0, 60));
+  for (const c of live('div[data-act], span[data-act], li[data-act], td[data-act]')) issues.push('click target that is not a button or link: ' + c.outerHTML.slice(0, 60));
+  return issues;
+})()`
+
+// TestBrowserSemantics: every page keeps a sound structure (semanticsJS):
+// the pages, a check result, and the panels Explore loads.
+func TestBrowserSemantics(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	for _, p := range []struct{ name, url, ready string }{
+		{"explore", "~/explore?type=document&id=doc-0007", `document.querySelector('#instance-panel .instance') && document.querySelector('#type-panel [data-selected-type]')`},
+		{"check", "~/check?user=user:eng-002&relation=can_view&object=document:doc-0007", `document.querySelector('#check-result .verdict')`},
+		{"check form", "~/check", `document.querySelector('#check-form')`},
+		{"model", "~/model", `document.querySelector('.model-page')`},
+		{"scenarios", "~/scenarios", `document.querySelector('main h1')`},
+		{"changes", "~/changes?range=24h", `document.querySelector('#change-rows tr')`},
+	} {
+		b.open(p.url)
+		b.waitFor(p.name, p.ready)
+		b.settled()
+		if issues := eval[[]string](b, semanticsJS); len(issues) > 0 {
+			t.Errorf("%s:\n  %s", p.name, strings.Join(issues, "\n  "))
+		}
+	}
+	b.checkClean("semantics")
+}
