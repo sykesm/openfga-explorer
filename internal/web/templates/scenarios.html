@@ -58,7 +58,7 @@
             <td>{{if $c.Expected}}allowed{{else}}denied{{end}}</td>
             <td>{{if $c.Err}}<span class="o-error">error</span>{{else if $c.Got}}allowed{{else}}denied{{end}}</td>
           </tr>
-          <tr class="because {{if $c.Pass}}pass{{else}}fail{{end}}"><td></td><td colspan="5" class="sm">{{if $c.Err}}{{$c.Err}}{{else}}{{trimVerdict $c.Because}}{{end}}</td></tr>{{end}}
+          {{if or $c.Err $c.Because}}<tr class="because {{if $c.Pass}}pass{{else}}fail{{end}}"><td></td><td colspan="5" class="sm">{{if $c.Err}}{{$c.Err}}{{else}}{{$c.Because}}{{end}}</td></tr>{{end}}{{end}}
         </tbody>
       </table>{{end}}
       {{if $t.ListObjects}}<h4>List objects</h4>{{template "scn-sets" $t.ListObjects}}{{end}}

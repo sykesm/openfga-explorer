@@ -82,16 +82,3 @@ func TestParseContextual(t *testing.T) {
 		t.Errorf("repeated spaces and tabs: %v", k)
 	}
 }
-
-func TestTrimVerdict(t *testing.T) {
-	for in, want := range map[string]string{
-		"Allowed: user:eng-002 has can_view on document:doc-0007.":    "user:eng-002 has can_view on document:doc-0007.",
-		"Denied: group:eng#member does not have viewer on doc:1 — x.": "group:eng#member does not have viewer on doc:1 — x.",
-		"Undecided: the walk could not settle whether …":              "The walk could not settle whether …",
-		"": "",
-	} {
-		if got := trimVerdict(in); got != want {
-			t.Errorf("trimVerdict(%q) = %q, want %q", in, got, want)
-		}
-	}
-}

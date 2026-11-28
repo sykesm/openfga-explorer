@@ -59,7 +59,7 @@ func TestSampleScenariosPass(t *testing.T) {
 	if strings.Join(granted, "; ") != "user:anne member group:eng; folder:eng parent document:roadmap; group:eng#member viewer folder:eng" {
 		t.Errorf("granted by %v", granted)
 	}
-	if !strings.HasPrefix(c.Because, "Allowed: user:anne has viewer on document:roadmap") {
+	if c.Because != "Granted through group:eng → folder:eng." {
 		t.Errorf("because = %q", c.Because)
 	}
 	if len(first.Tuples[0].UsedBy) == 0 || !first.Tuples[0].Shared {

@@ -244,7 +244,7 @@ func explain(ctx context.Context, engine *server.Server, sm *schema.Model, ev *c
 	if err != nil {
 		return
 	}
-	res.Because = walk.Explanation(nil).Headline
+	res.Because = walk.Explanation(nil).Lead
 	if !res.Got {
 		return
 	}

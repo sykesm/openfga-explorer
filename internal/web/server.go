@@ -535,7 +535,6 @@ func (s *Server) funcs() template.FuncMap {
 		},
 		"graphPatch":  s.graphPatch,
 		"deref":       func(b *bool) bool { return b != nil && *b },
-		"trimVerdict": trimVerdict,
 		"impactShown": func() int { return impactShown },
 		// asset returns a fingerprinted static URL so browsers never run stale code.
 		"asset": s.assetURL,
@@ -793,20 +792,6 @@ type schemaEdge struct {
 	Label     string   `json:"label"`
 	Count     int      `json:"count"`
 	Relations []string `json:"relations"`
-}
-
-// trimVerdict drops the "Allowed: " prefix where the verdict is already
-// shown, capitalizing the sentence only when it starts with a plain word:
-// a leading object or user ID (e.g. "user:eng-002") is case-sensitive.
-func trimVerdict(h string) string {
-	for _, p := range []string{"Allowed: ", "Denied: ", "Undecided: "} {
-		h = strings.TrimPrefix(h, p)
-	}
-	first, _, _ := strings.Cut(h, " ")
-	if h != "" && !strings.ContainsAny(first, ":#") {
-		h = strings.ToUpper(h[:1]) + h[1:]
-	}
-	return h
 }
 
 // slotWait is how long a request waits for a trace or sandbox slot before

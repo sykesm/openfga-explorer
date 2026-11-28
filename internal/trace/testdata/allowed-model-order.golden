@@ -1,5 +1,4 @@
 decision: allowed (walker allowed)
-Allowed: user:eng-002 has can_view on document:doc-0007 — can_view on document:doc-0007 requires viewer and “member from org”, and each holds, and the exclusion “but not blocked from org” does not apply.
 lead: can_view needs both viewer and “member from org”. user:eng-002 has both, and “but not blocked from org” does not apply.
   1. user:eng-002 has member on group:eng
        tuple  group:eng#member@user:eng-002  (group#member via user)

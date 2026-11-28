@@ -9,15 +9,14 @@ import (
 	"github.com/sykesm/openfga-explorer/internal/cond"
 )
 
-// Explanation is a plain-language account of a decision: one headline
-// sentence plus the steps behind it.
+// Explanation is a plain-language account of a decision: one sentence
+// saying why, plus the steps behind it.
 type Explanation struct {
-	// Headline states the decision and why, in one line ("Allowed: user has
-	// relation on object — …"), for text reports.
-	Headline string
 	// Lead is why in one sentence, without restating the question or the
-	// decision (a page shows those already): what was needed and held,
-	// the objects access came through, or the reason it was denied.
+	// decision (whoever shows it shows those already): what was needed and
+	// held, the objects access came through, or the reason it was denied.
+	// It is empty for an allowed decision with nothing to say beyond yes
+	// (e.g. a direct tuple, which the steps show).
 	Lead string
 	// Steps run from the user up to the object for allowed decisions, each
 	// saying what it establishes for the user; for denied decisions they are
@@ -178,52 +177,35 @@ func (t *Trace) Explanation(name func(string) string) Explanation {
 		name = func(s string) string { return s }
 	}
 	x := explainer{name: name, user: t.Request.User}
-	root := t.Root
-	subject := fmt.Sprintf("%s has %s on %s", name(t.Request.User), t.Request.Relation, name(t.Request.Object))
-	switch root.Outcome {
+	switch t.Root.Outcome {
 	case Allowed:
-		steps := cite(dedupe(x.grant(root, map[int]bool{}, false)))
+		steps := cite(dedupe(x.grant(t.Root, map[int]bool{}, false)))
 		e := Explanation{Steps: steps}
 		hops := x.hops()
-		if len(x.cleared) > 0 && x.requires != "" {
-			x.requires += fmt.Sprintf(", and the exclusion %s does not apply", strings.Join(x.cleared, ", "))
+		// The objects on the way (the one asked about is the question).
+		if len(hops) > 0 && hops[len(hops)-1] == name(t.Request.Object) {
+			hops = hops[:len(hops)-1]
 		}
 		switch {
-		case x.requires != "":
+		case len(x.needs) > 0:
 			// An "and" is involved: name what was required rather than one chain.
-			e.Headline = fmt.Sprintf("Allowed: %s — %s.", subject, x.requires)
 			e.Lead = x.needLead(name(t.Request.User))
-		case len(hops) > 1 || (len(hops) == 1 && hops[0] != name(t.Request.Object)):
-			e.Headline = fmt.Sprintf("Allowed: %s through %s.", subject, strings.Join(hops, " → "))
-			// The objects on the way (the one asked about is the question).
-			if hops[len(hops)-1] == name(t.Request.Object) {
-				hops = hops[:len(hops)-1]
-			}
+		case len(hops) > 0:
 			e.Lead = fmt.Sprintf("Granted through %s.", strings.Join(hops, " → "))
 		case len(steps) > 0:
-			e.Headline = fmt.Sprintf("Allowed: %s because %s.", subject, steps[0])
 			e.Lead = fmt.Sprintf("Because %s.", steps[0])
-		default:
-			e.Headline = fmt.Sprintf("Allowed: %s.", subject)
 		}
 		return e
 	case Denied:
-		why := x.why(root, 0, map[int]bool{})
+		why := x.why(t.Root, 0, map[int]bool{})
 		steps := cite(dedupe(x.details))
 		// Say when part of the denial rests on the server's word, not the walk.
 		if t.GroupsRuledOut > 0 {
 			steps = append(steps, x.reason(Ref{}, "%d group(s) were not walked: the server's Check says %s is not in them (per the server's Check; those groups were not walked — trace one to see why)", t.GroupsRuledOut, name(t.Request.User)))
 		}
-		return Explanation{
-			Headline: fmt.Sprintf("Denied: %s does not have %s on %s — %s.", name(t.Request.User), t.Request.Relation, name(t.Request.Object), why),
-			Lead:     sentence(why),
-			Steps:    steps,
-		}
+		return Explanation{Lead: sentence(why), Steps: steps}
 	default:
-		return Explanation{
-			Headline: fmt.Sprintf("Undecided: the walk could not settle whether %s within its limits.", subject),
-			Lead:     "The walk could not settle this within its limits; the text trace shows what it evaluated.",
-		}
+		return Explanation{Lead: "The walk could not settle this within its limits; the text trace shows what it evaluated."}
 	}
 }
 
@@ -268,11 +250,10 @@ func sentence(clause string) string {
 }
 
 type explainer struct {
-	name     func(string) string
-	user     string
-	requires string // set when an intersection is part of the granting path
-	// needRel and needs are that intersection's relation and its branches
-	// (quoted), for the lead sentence.
+	name func(string) string
+	user string
+	// needRel and needs are the relation and branches (quoted) of the first
+	// intersection on the granting path, for the lead sentence.
 	needRel string
 	needs   []string
 	cleared []string // exclusions checked on the granting path that did not apply
@@ -384,8 +365,7 @@ func (x *explainer) grantNode(n *Node, seen map[int]bool, part bool) []WhyStep {
 			out = append(out, x.add(WhyStep{Text: fmt.Sprintf("so %s has %s on %s, which requires %s", who, n.Relation, x.name(n.Object), all), Evidence: []Evidence{ruleEv(on(n, ""))}, from: from, Nodes: x.cover(nil),
 				down: fmt.Sprintf("%s has %s on %s, because they have %s%s", who, n.Relation, x.name(n.Object), each, all)}))
 		}
-		if x.requires == "" {
-			x.requires = fmt.Sprintf("%s on %s requires %s, and each holds", n.Relation, x.name(n.Object), all)
+		if x.needs == nil {
 			x.needRel, x.needs = n.Relation, parts
 		}
 	case KindExclusion:

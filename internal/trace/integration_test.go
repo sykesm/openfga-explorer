@@ -82,10 +82,9 @@ func compareAll(t *testing.T, c *fga.Client, m *schema.Model, store, modelID str
 				}
 				checked++
 				// Every decided trace must explain itself consistently with its outcome.
-				if ex := tr.Explanation(nil); tr.Root.Outcome == trace.Allowed && !strings.HasPrefix(ex.Headline, "Allowed: ") ||
-					tr.Root.Outcome == trace.Denied && !strings.HasPrefix(ex.Headline, "Denied: ") ||
+				if ex := tr.Explanation(nil); tr.Root.Outcome == trace.Denied && ex.Lead == "" ||
 					tr.Root.Outcome == trace.Allowed && len(ex.Steps) == 0 {
-					t.Errorf("explanation for %s %s %s (%s): %q %q", u, rel, obj, tr.Root.Outcome, ex.Headline, ex.Steps)
+					t.Errorf("explanation for %s %s %s (%s): %q %q", u, rel, obj, tr.Root.Outcome, ex.Lead, ex.Steps)
 				}
 				got := tr.Root.Outcome
 				want := trace.Denied

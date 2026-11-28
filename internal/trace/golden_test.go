@@ -91,7 +91,7 @@ func TestGolden(t *testing.T) {
 func render(tr *trace.Trace) string {
 	var b strings.Builder
 	ex := tr.Explanation(nil)
-	fmt.Fprintf(&b, "decision: %s (walker %s)\n%s\nlead: %s\n", tr.Decision(), tr.Root.Outcome, ex.Headline, ex.Lead)
+	fmt.Fprintf(&b, "decision: %s (walker %s)\nlead: %s\n", tr.Decision(), tr.Root.Outcome, ex.Lead)
 	b.WriteString(ex.Format())
 	if ex.Steps != nil {
 		b.WriteString("top-down:\n" + ex.FormatDown())

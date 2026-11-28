@@ -80,9 +80,9 @@ type doc
 				t.Errorf("%s: no group was ruled out by the server's Check", user)
 			}
 			// The explanation says the groups were taken on the server's word
-			// (in the headline, or in the step-by-step facts when deeper).
+			// (in the lead, or in the step-by-step facts when deeper).
 			e := tr.Explanation(nil)
-			all := e.Headline
+			all := e.Lead
 			for _, s := range e.Steps {
 				all += "\n" + s.Text
 			}

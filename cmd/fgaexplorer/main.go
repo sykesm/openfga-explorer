@@ -225,7 +225,9 @@ func writeTraceReport(out io.Writer, tr *trace.Trace, opt trace.Options, reading
 	fmt.Fprint(out, tr.Text())
 	ex := tr.Explanation(nil)
 	fmt.Fprintln(out)
-	fmt.Fprintln(out, ex.Headline)
+	if ex.Lead != "" {
+		fmt.Fprintln(out, ex.Lead)
+	}
 	if reading == "down" {
 		fmt.Fprint(out, ex.FormatDown())
 	} else {
