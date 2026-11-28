@@ -6,7 +6,7 @@
 // module draws it and handles interaction.
 import { $, $$, baseOpts, color, esc, fitCapped, pal, reducedMotion, scrollBehavior, session, stateKey, store, whenLoaded } from './core.js';
 import { onEscape, onKey } from './shortcuts.js';
-import { applyFolds, expandFold, frameReadable, reveal, traceLayout, traceStyle } from './tracegraph.js';
+import { applyFolds, expandFold, frameReadable, READABLE_ZOOM, reveal, traceLayout, traceStyle } from './tracegraph.js';
 import { PathFlow, Player } from './traceplayer.js';
 import { initResizer, tabsOf } from './ui.js';
 
@@ -282,20 +282,22 @@ function linkSteps(t) {
     cy.elements().unselect();
     top.select();
     showDetail(t, top);
-    // Frame the path in the part of the graph the details card leaves clear (its left).
+    // Frame the path in the part of the graph the details card leaves clear
+    // (its left), in one move: the final zoom and pan are worked out first
+    // (at most 1.3; never below a readable zoom, a long path then shown from
+    // its top), so the view does not settle and then jump.
     const card = $('#node-detail', t);
     const clear = Math.max(0, (card?.offsetWidth || 0) + 16);
-    cy.animate({ fit: { eles, padding: 60 }, duration: reducedMotion() ? 0 : 260,
-      complete: () => {
-        if (cy.zoom() > 1.3) { cy.zoom(1.3); cy.center(eles); }
-        const box = eles.renderedBoundingBox();
-        const room = cy.width() - clear;
-        if (room > 120 && box.x2 > room) {
-          if (box.w > room - 40) cy.zoom({ level: cy.zoom() * (room - 40) / box.w, renderedPosition: { x: box.x1, y: (box.y1 + box.y2) / 2 } });
-          const b2 = eles.renderedBoundingBox();
-          cy.panBy({ x: (room - b2.w) / 2 - b2.x1, y: 0 });
-        }
-      } });
+    const room = Math.max(160, cy.width() - clear);
+    const pad = 40;
+    const bb = eles.boundingBox();
+    const fit = Math.min((room - 2 * pad) / Math.max(1, bb.w), (cy.height() - 2 * pad) / Math.max(1, bb.h));
+    const zoom = Math.max(READABLE_ZOOM, Math.min(1.3, fit));
+    const across = bb.w * zoom <= room - 2 * pad ? (bb.x1 + bb.x2) / 2 : top.position('x');
+    const down = bb.h * zoom <= cy.height() - 2 * pad;
+    const pan = { x: room / 2 - across * zoom, y: down ? cy.height() / 2 - ((bb.y1 + bb.y2) / 2) * zoom : pad - bb.y1 * zoom };
+    cy.stop();
+    cy.animate({ zoom, pan, duration: reducedMotion() ? 0 : 260, easing: 'ease-in-out-cubic' });
     const canvas = $('#trace-canvas', t);
     const r = canvas?.getBoundingClientRect();
     if (r && (r.bottom < 0 || r.top > innerHeight)) canvas?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });

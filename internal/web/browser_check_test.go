@@ -1406,3 +1406,36 @@ func TestBrowserCheckHeadlineBecause(t *testing.T) {
 	}
 	b.checkClean("headline")
 }
+
+// TestBrowserCheckPinSmooth: pinning a step (◎) moves the graph to its path
+// in one movement (zoom and pan each change one way only, never settling and
+// then jumping) and leaves the path clear of the details card.
+func TestBrowserCheckPinSmooth(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.run(emulation.SetEmulatedMedia().WithFeatures([]*emulation.MediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}))
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
+		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
+	b.waitFor("graph", `document.querySelector('#trace-canvas')?._cyreg?.cy?.nodes().length > 0 && document.querySelector('.facts li.step .step-loc')`)
+	b.settled()
+	const cy = `document.querySelector('#trace-canvas')._cyreg.cy`
+	b.run(chromedp.Evaluate(`document.querySelector('.player [data-act="final"]').click(); window.__vp = [];
+		`+cy+`.on('viewport', () => { const c = `+cy+`; __vp.push([c.zoom(), c.pan().x, c.pan().y]); });
+		document.querySelectorAll('.facts ol.steps[data-reading="up"] > li.step')[3].querySelector('.step-loc').click()`, nil))
+	b.run(chromedp.Sleep(700 * time.Millisecond))
+	// Each of zoom, pan x and pan y moves one way only (a reversal is a bounce).
+	reversals := eval[string](b, `(() => { const out = [];
+		for (const k of [0, 1, 2]) { let dir = 0;
+			for (let i = 1; i < __vp.length; i++) { const d = Math.sign(+(__vp[i][k] - __vp[i - 1][k]).toFixed(6)); if (!d) continue;
+				if (dir && d !== dir) { out.push(['zoom', 'pan x', 'pan y'][k]); break; } dir = d; } }
+		return out.join(', '); })()`)
+	if reversals != "" {
+		t.Errorf("pinning bounced (reversed: %s) over %d viewport changes", reversals, eval[int](b, `__vp.length`))
+	}
+	// The path ends clear of the details card (left of it).
+	if !eval[bool](b, `(() => { const c = `+cy+`, card = document.querySelector('#node-detail').getBoundingClientRect(), box = c.container().getBoundingClientRect();
+		return c.elements('.step-on').renderedBoundingBox().x2 <= card.left - box.left + 1; })()`) {
+		t.Error("the pinned step's path is under the details card")
+	}
+	b.checkClean("pin smooth")
+}
