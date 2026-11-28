@@ -75,6 +75,37 @@ type searchResults struct {
 	AsUser   []string
 }
 
+// Rows for the typed ID beside the results (searchResults.TypedRow).
+const (
+	typedFound   = "found"   // it exists and is not among the results: first
+	typedMissing = "missing" // no tuple references it: last, to use anyway
+	typedUnsure  = "unsure"  // not found where checked, which was not everywhere: last
+)
+
+// TypedRow is the row the typed ID gets beside the results (typedFound,
+// typedMissing, typedUnsure), or "" when it needs none: nothing typed, a
+// continued page, or it is one of the results.
+func (r searchResults) TypedRow() string {
+	switch {
+	case r.Typed == "" || r.Continued:
+		return ""
+	case r.Exists != nil && *r.Exists && !r.InResults:
+		return typedFound
+	case r.Exists != nil && !*r.Exists:
+		return typedMissing
+	case r.ExistsUnsure:
+		return typedUnsure
+	}
+	return ""
+}
+
+// Empty is true when the search ran and found nothing.
+func (r searchResults) Empty() bool { return r.Page != nil && len(r.Results) == 0 }
+
+// Explain is true when the results should say where IDs of the type appear
+// in tuples: on a first page that found nothing, or when there is no search.
+func (r searchResults) Explain() bool { return !r.Continued && (r.NoSearch || r.Empty()) }
+
 // Places counts where the type's IDs appear in tuples, as the search lists
 // them: once as an object (whatever the relations), once per relation as user.
 func (r *searchResults) Places() int {

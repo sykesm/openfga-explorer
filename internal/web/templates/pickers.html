@@ -33,11 +33,11 @@
 </div>
 {{end}}
 <ul class="sr">
-  {{if and .Typed (not .Continued) .Exists}}{{if and (deref .Exists) (not .InResults)}}
+  {{$row := .TypedRow}}{{if eq $row "found"}}
   <li><button type="button" class="pick" data-value="{{.Type}}:{{.Normalized}}{{.Suffix}}" data-text="{{.Typed}}">
     <span class="sr-id">{{displayID .Type .Normalized}}{{.Suffix}}</span>{{if ne .Typed .Normalized}} <code class="raw">{{.Normalized}}</code>{{end}}
   </button></li>
-  {{end}}{{end}}
+  {{end}}
   {{range .Recent}}
   <li><button type="button" class="pick" data-value="{{$.Data.Type}}:{{.}}{{$.Data.Suffix}}" data-text="{{displayID $.Data.Type .}}"><span class="tag">recent</span> {{displayID $.Data.Type .}}{{$.Data.Suffix}}</button></li>
   {{end}}
@@ -46,14 +46,14 @@
     <span class="sr-id">{{$d}}{{$.Data.Suffix}}</span>{{if ne $d .ID}} <code class="raw">{{.ID}}</code>{{end}}
   </button></li>
   {{end}}
-  {{if and .Typed (not .Continued) .Exists}}{{if not (deref .Exists)}}
+  {{if eq $row "missing"}}
   <li class="sr-missing"><button type="button" class="pick missing" data-value="{{.Type}}:{{.Normalized}}{{.Suffix}}" data-text="{{.Typed}}"
       title="Nothing in the store references this ID. Checking it will be denied unless contextual tuples grant access.">
     <span class="warnc">No tuples reference <code>{{.Type}}:{{.Normalized}}</code>{{if ne .Typed .Normalized}} (from “{{.Typed}}”){{end}}</span>
     <span class="muted">— use it anyway</span>
   </button></li>
-  {{end}}{{end}}
-  {{if and .Typed (not .Continued) .ExistsUnsure}}
+  {{end}}
+  {{if eq $row "unsure"}}
   <li><button type="button" class="pick" data-value="{{.Type}}:{{.Normalized}}{{.Suffix}}" data-text="{{.Typed}}"
       title="{{.Type}} can appear in more relations than were checked, so it may still be referenced.">
     <span class="sr-id">{{displayID .Type .Normalized}}{{.Suffix}}</span> <span class="muted">— no tuples found in the first places checked; it may still exist</span>
@@ -68,9 +68,9 @@
   <div class="sr-note">{{len .Results}} {{if $.Data.Browse}}instance{{if ne (len .Results) 1}}s{{end}} — that's all{{else}}match{{if ne (len .Results) 1}}es{{end}} · complete{{end}} · {{.Scanned}} IDs scanned</div>
   {{end}}
 {{end}}
-{{if and (not .Continued) (or .NoSearch (and .Page (not .Results)))}}
+{{if .Explain}}
 <div class="sr-explain">
-  {{if and .Page (not .Results)}}<p><b>No {{.Type}} instances {{if .Browse}}found in this store{{else}}start with <code>{{.Normalized}}</code>{{end}}.</b></p>{{end}}
+  {{if .Empty}}<p><b>No {{.Type}} instances {{if .Browse}}found in this store{{else}}start with <code>{{.Normalized}}</code>{{end}}.</b></p>{{end}}
   {{if .NoSearch}}<p>Enter an exact {{.Type}} ID and choose <i>exact</i>. Listing and prefix search need a datastore connection (<code>--datastore-uri</code>).</p>{{end}}
   {{$n := .Places}}
   <details {{if le $n 4}}open{{end}}><summary>Where {{.Type}} IDs appear in tuples ({{$n}})</summary>

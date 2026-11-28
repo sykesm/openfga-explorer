@@ -532,7 +532,6 @@ func (s *Server) funcs() template.FuncMap {
 			return s.rule(t).DisplayID(id)
 		},
 		"graphPatch":  s.graphPatch,
-		"deref":       func(b *bool) bool { return b != nil && *b },
 		"impactShown": func() int { return impactShown },
 		// asset returns a fingerprinted static URL so browsers never run stale code.
 		"asset": s.assetURL,
