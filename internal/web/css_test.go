@@ -3,6 +3,7 @@ package web
 import (
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -26,5 +27,32 @@ func TestTypeScale(t *testing.T) {
 	}
 	if !regexp.MustCompile(`font: var\(--fs-base\)`).Match(css) {
 		t.Error("the body font is not --fs-base")
+	}
+}
+
+// TestLayoutSpacing: the bars across a graph, the cards, and the space
+// between stacked sections use the spacing tokens, so they stay alike.
+func TestLayoutSpacing(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	uses := map[string][]string{
+		"--pad-bar":  {`.canvas-bar`, `.legend`, `.canvas-note`, `.walkbar`, `.player`},
+		"--pad-card": {`.check-form`, `.verdict`, `.node-detail`, `.scn-summary`, `.scn-test`},
+		"--stack":    {`.verdict`, `.trace-views`, `.panel + .panel`, `.scn-test`, `.scn-cols`},
+	}
+	for tok, sels := range uses {
+		if !regexp.MustCompile(`(?m)^\s*` + tok + `:`).Match(css) {
+			t.Errorf("%s is not defined", tok)
+		}
+		for _, sel := range sels {
+			rule := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(sel) + `[ ,][^{]*\{([^}]*)\}`).FindSubmatch(css)
+			if rule == nil {
+				t.Errorf("no rule for %s", sel)
+			} else if !strings.Contains(string(rule[1]), "var("+tok+")") {
+				t.Errorf("%s does not use var(%s)", sel, tok)
+			}
+		}
 	}
 }

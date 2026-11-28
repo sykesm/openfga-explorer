@@ -63,6 +63,11 @@
   --fs-lg: 16px;   /* section headings, titles */
   --fs-xl: 18px;   /* page headings */
   --fs-2xl: 20px;  /* h1, the verdict */
+  /* Layout spacing (components keep their own): bars across a graph,
+     padding inside cards, and the space between stacked sections. */
+  --pad-bar: 6px 12px;
+  --pad-card: 10px 12px;
+  --stack: 12px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -186,12 +191,12 @@ textarea { width: 100%; font-family: var(--mono); font-size: var(--fs-md); resiz
 .save-menu > summary::-webkit-details-marker, .player-opts > summary::-webkit-details-marker { display: none; }
 
 /* Toolbars wrap onto more rows rather than squeezing buttons into each other. */
-.canvas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.canvas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: var(--pad-bar); border-bottom: 1px solid var(--line); background: var(--panel); }
 .canvas-bar > *, .seg button, .player > button, .player > label { flex: none; white-space: nowrap; }
 .canvas-bar .spacer { flex: 1; }
 
 /* Graph legends. */
-.legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 6px 12px; font-size: var(--fs-sm); color: var(--muted); border-top: 1px solid var(--line); background: var(--panel); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; padding: var(--pad-bar); font-size: var(--fs-sm); color: var(--muted); border-top: 1px solid var(--line); background: var(--panel); }
 .legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
 .legend i.ln { width: 22px; border-top: 2px solid var(--line); }
 .legend i.ln.userset { border-top-style: dashed; }
@@ -293,7 +298,7 @@ tr.rel-target > th, tr.rel-target > td { background: color-mix(in srgb, var(--ac
 .canvas-empty h2 { margin-top: 0; font-size: var(--fs-lg); }
 .canvas-empty p { color: var(--muted); margin: 6px 0 12px; }
 /* A note above the type graph (in flow, so a wrapped toolbar never covers it). */
-.canvas-note { margin: 0; padding: 6px 12px; font-size: var(--fs-md); background: var(--soft); border-bottom: 1px solid var(--line); }
+.canvas-note { margin: 0; padding: var(--pad-bar); font-size: var(--fs-md); background: var(--soft); border-bottom: 1px solid var(--line); }
 /* The instance graph's node menu (right-click or long-press a node). */
 .node-menu { position: fixed; z-index: 40; display: flex; flex-direction: column; min-width: 210px; padding: 4px;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
@@ -310,7 +315,7 @@ tr.rel-target > th, tr.rel-target > td { background: color-mix(in srgb, var(--ac
 .side.focus-instance #instance-panel { border-top: 0; margin-top: 0; }
 .side.on-schema #instance-panel { display: none; }
 .panel { padding-top: 12px; }
-.panel + .panel, #instance-panel:not(:empty) { border-top: 1px solid var(--line); margin-top: 14px; }
+.panel + .panel, #instance-panel:not(:empty) { border-top: 1px solid var(--line); margin-top: var(--stack); }
 .ptitle { font-family: var(--mono); font-size: var(--fs-lg); word-break: break-all; }
 .ptitle .modtag { margin-left: 8px; }
 .rawid { font-size: var(--fs-sm); color: var(--muted); margin-top: -4px; word-break: break-all; }
@@ -477,7 +482,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .check-layout { padding: 14px 18px 40px; }
 
 /* The form, and its one-line summary once a result is shown. */
-.check-form { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.check-form { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--pad-card); }
 /* Edit focuses the form (so the keyboard starts there); it is not a control. */
 .check-form:focus { outline: none; }
 .qrow { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(140px, .5fr) minmax(0, 1.2fr) auto; gap: 10px; align-items: end; }
@@ -503,7 +508,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 /* The verdict: the answer, its stats, Permalink and "Save to scenario" (a
    small popover holding the button and its option), on one line. Why, in a
    sentence, leads the Why tab (.why-lead). */
-.verdict { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.verdict { margin-top: var(--stack); background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: var(--radius); padding: var(--pad-card); }
 .verdict.v-allowed { border-left-color: var(--allowed); }
 .verdict.v-denied { border-left-color: var(--denied); }
 .verdict.v-unknown, .verdict.v-error { border-left-color: var(--unknown); }
@@ -531,7 +536,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
    the right: whatever step you read, its graph is beside it. Phones show one
    at a time (.view-switch, see the 700px rules). */
 .view-switch { display: none; }
-.trace-views { display: grid; grid-template-columns: var(--text-w, 42%) 8px minmax(0, 1fr); gap: 0; margin-top: 12px; }
+.trace-views { display: grid; grid-template-columns: var(--text-w, 42%) 8px minmax(0, 1fr); gap: 0; margin-top: var(--stack); }
 .trace-views.panel-collapsed { grid-template-columns: minmax(0, 1fr); }
 .trace-views.panel-collapsed .splitter, .trace-views.panel-collapsed .inspector { display: none; }
 .trace-views.panel-collapsed .panel-rail { display: block; }
@@ -546,7 +551,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .trace-graph-wrap .canvas { min-height: 480px; }
 .canvas-box { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
 .canvas-box > .canvas { flex: 1 1 auto; min-width: 0; }
-.walkbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.walkbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: var(--pad-bar); border-bottom: 1px solid var(--line); }
 .walkbar .wlabel { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 /* Two lines reserved: the note differs per order, and the graph under it
    must not jump when the order changes. */
@@ -557,7 +562,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .paths-note.partial { color: var(--unknown); }
 .gaps ul { margin: 4px 0 6px; padding-left: 18px; }
 [data-act="show-grants"][aria-pressed="true"] { border-color: var(--allowed); color: var(--allowed); }
-.player { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.player { display: flex; align-items: center; gap: 8px; padding: var(--pad-bar); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 /* The play button changes text as the replay runs; a fixed width keeps the
    bar (and the graph under it) from reflowing. */
 .player [data-act="play"] { min-width: 8.5em; }
@@ -579,7 +584,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 /* The selected node's details: a card over the graph's top right corner,
    hidden while nothing is selected. */
 .node-detail { position: absolute; top: 8px; right: 8px; z-index: 6; width: min(360px, 48%); max-height: calc(100% - 16px); overflow-y: auto;
-  padding: 10px 12px; font-size: var(--fs-md); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+  padding: var(--pad-card); font-size: var(--fs-md); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); }
 .node-detail:has(> .nd-empty) { display: none; }
 .node-detail .nd-empty { margin: 0; }
 .node-detail h3 { text-transform: none; letter-spacing: 0; color: var(--fg); margin: 0 24px 6px 0; font-family: var(--mono); font-size: var(--fs-md); word-break: break-all; }
@@ -720,14 +725,14 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .scn-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .scn-actions label.btn { cursor: pointer; }
 .scn-err { white-space: pre-wrap; margin: 6px 0 0; font-size: var(--fs-md); }
-.scn-summary { border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--radius); padding: 8px 12px; background: var(--panel); }
+.scn-summary { border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--radius); padding: var(--pad-card); background: var(--panel); }
 .scn-summary.v-allowed { border-left-color: var(--allowed); }
 .scn-summary.v-denied { border-left-color: var(--denied); }
 .scn-summary .big { margin: 0; font-size: var(--fs-xl); }
-.scn-test { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.scn-test { margin-top: var(--stack); padding: var(--pad-card); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .scn-test h3 { margin: 0 0 4px; text-transform: none; letter-spacing: 0; color: var(--fg); font-size: var(--fs-base); }
 .scn-test h4 { margin: 8px 0 4px; font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.scn-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; }
+.scn-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--stack); }
 .tuple-list { margin: 0; padding-left: 22px; font-size: var(--fs-md); }
 .tuple-list li { padding: 2px 4px; border-radius: 4px; }
 .tuple-list li.unused code { color: var(--muted); }
