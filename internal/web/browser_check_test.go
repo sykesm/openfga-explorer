@@ -1618,3 +1618,37 @@ func TestBrowserCheckBack(t *testing.T) {
 	}
 	b.checkClean("back")
 }
+
+// TestBrowserChoosingPausesReplay: choosing something in the graph while the
+// walk replays (a Why step's ◎, a node, the granting tuples) pauses the
+// replay, which once kept repainting over the choice; Play resumes it.
+func TestBrowserChoosingPausesReplay(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open("~/check")
+	// Replay on load, slowly (reduced motion turns it off by default).
+	b.run(chromedp.Evaluate(`localStorage.setItem('fgax.autoplay', 'true'); localStorage.setItem('fgax.speed', '1')`, nil))
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007`)
+	const playing = `document.querySelector('.player [data-act="play"]')?.textContent.includes('Pause')`
+	const play = `document.querySelector('.player [data-act="play"]').click()`
+	choices := map[string]string{
+		"a Why step":          `document.querySelector('#rpanel-why li.step[data-nodes] > .step-loc').click()`,
+		"a node in the graph": `(() => { const n = document.querySelector('#trace-canvas')._cyreg.cy.nodes(':visible')[2]; n.emit('tap'); })()`,
+		"a text trace line":   `document.querySelector('#rtab-trace').click(); document.querySelector('.trace-text .tl[data-node]').click()`,
+	}
+	for what, choose := range choices {
+		b.waitFor("replaying before "+what, playing)
+		b.run(chromedp.Evaluate(choose, nil))
+		b.run(chromedp.Sleep(200 * time.Millisecond))
+		if eval[bool](b, playing) {
+			t.Errorf("choosing %s did not pause the replay", what)
+		}
+		step := eval[string](b, `document.querySelector('.player .step-count').textContent`)
+		b.run(chromedp.Sleep(600 * time.Millisecond))
+		if got := eval[string](b, `document.querySelector('.player .step-count').textContent`); got != step {
+			t.Errorf("after choosing %s the replay moved on (%q → %q)", what, step, got)
+		}
+		b.run(chromedp.Evaluate(`document.querySelector('#rtab-why').click(); `+play, nil)) // resume
+	}
+	b.checkClean("choosing pauses the replay")
+}

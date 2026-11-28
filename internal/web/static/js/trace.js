@@ -23,7 +23,7 @@ import { tabsOf } from './ui.js';
  * @param {FgaTrace} t @param {HTMLButtonElement} btn
  */
 function toggleGrants(t, btn) {
-  const { cy, tree, owner } = /** @type {TraceView} */ (t.view);
+  const { cy, tree } = /** @type {TraceView} */ (t.view);
   const on = btn.getAttribute('aria-pressed') !== 'true';
   btn.setAttribute('aria-pressed', String(on));
   const grants = cy.edges('.grant');
@@ -41,7 +41,7 @@ function toggleGrants(t, btn) {
   $('.tl.grant-line', tree)?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
   // Bring the granting tuples into view (the list finds the others).
   const shown = grants.union(grants.connectedNodes());
-  owner.person();
+  personTakesOver(t);
   cy.stop();
   cy.animate({ fit: { eles: shown, padding: 80 }, duration: reducedMotion() ? 0 : 300,
     complete: () => { if (cy.zoom() > 1.2) { cy.zoom(1.2); cy.center(shown); } } });
@@ -184,12 +184,25 @@ function showView(t, which) {
   if (which === 'graph' && t.view) resizeGraph(t.view);
 }
 
+/**
+ * The person chose something in the graph (a node, a Why step, the
+ * granting tuples): the view is theirs, and a running replay pauses so it
+ * does not repaint over their choice. Play resumes it. (Moving the view,
+ * by zooming, panning or fitting, only stops the replay following.)
+ * @param {FgaTrace} t
+ */
+function personTakesOver(t) {
+  if (!t.view) return;
+  t.view.owner.person();
+  t.view.player.pause();
+}
+
 /** Selects a node from the text trace or the graph. @param {FgaTrace} t @param {any} n @param {{ zoom?: boolean }} [opts] */
 function selectNode(t, n, { zoom = false } = {}) {
   showView(t, 'graph'); // on phones, the graph is where the node is
   const v = /** @type {TraceView} */ (t.view);
   const { cy } = v;
-  v.owner.person();
+  personTakesOver(t);
   if (n.style('display') === 'none' && reveal(cy, n.id())) traceLayout(cy);
   cy.elements().unselect();
   n.select();
@@ -226,7 +239,7 @@ function stepElements({ cy, player }, li) {
  */
 function linkSteps(t) {
   const v = /** @type {TraceView} */ (t.view);
-  const { cy, owner } = v;
+  const { cy } = v;
   const facts = $('#rpanel-why', t);
   if (!facts) return;
   /** @type {Element | null} the pinned step */
@@ -262,7 +275,7 @@ function linkSteps(t) {
     light(li);
     const eles = stepElements(v, li);
     const top = cy.getElementById(ids[0]);
-    owner.person();
+    personTakesOver(t);
     cy.elements().unselect();
     top.select();
     showDetail(t, top);
@@ -333,6 +346,7 @@ function onGraphTap(t, e) {
     expandFold(cy, target);
     traceLayout(cy);
   } else if (target.isNode()) {
+    personTakesOver(t);
     showDetail(t, target);
     $$('.tl.sel', tree).forEach((l) => l.classList.remove('sel'));
     const lines = $$(`.tl[data-node="${CSS.escape(target.id())}"]`, tree);
@@ -660,7 +674,7 @@ function wireGraph(t, { cy, owner }) {
     const item = e.target.closest('[data-edge]');
     const edge = item && cy.getElementById(item.dataset.edge);
     if (edge?.nonempty()) {
-      owner.person();
+      personTakesOver(t);
       cy.elements('.hl').removeClass('hl');
       edge.addClass('hl');
       cy.animate({ center: { eles: edge }, zoom: Math.max(cy.zoom(), 0.9), duration: reducedMotion() ? 0 : 220 });
