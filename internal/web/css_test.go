@@ -96,3 +96,22 @@ func TestColorsFromTokens(t *testing.T) {
 		}
 	}
 }
+
+// TestStackingLayers: every z-index is a named layer (--z-*), or one above
+// it, so the order of overlays is decided in one place.
+func TestStackingLayers(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	zs := regexp.MustCompile(`z-index:\s*([^;}]+)`).FindAllSubmatch(css, -1)
+	if len(zs) == 0 {
+		t.Fatal("no z-index found")
+	}
+	layer := regexp.MustCompile(`^(var\(--z-[a-z-]+\)|calc\(var\(--z-[a-z-]+\) \+ 1\))\s*$`)
+	for _, m := range zs {
+		if !layer.Match(m[1]) {
+			t.Errorf("z-index: %s is not a --z-* layer", m[1])
+		}
+	}
+}
