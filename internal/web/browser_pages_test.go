@@ -136,6 +136,9 @@ func TestBrowserPalette(t *testing.T) {
 	b.open("~/check")
 	b.run(chromedp.Evaluate(`document.activeElement.blur()`, nil), chromedp.KeyEvent("k", chromedp.KeyModifiers(input.ModifierCtrl)))
 	b.waitFor("palette", `!document.querySelector('.palette-overlay').hidden && document.activeElement?.classList.contains('palette-q')`)
+	if name := eval[string](b, `document.activeElement.getAttribute('aria-label') || ''`); name == "" {
+		t.Error("the palette's search box has no name")
+	}
 	b.key(`.palette-q`, "can_dele")
 	b.waitFor("type by relation", `document.querySelector('#palette-list [aria-selected="true"]')?.textContent.startsWith('document')`)
 	if got := eval[string](b, `document.querySelector('#palette-list [aria-selected="true"] .muted').textContent`); got != "can_delete" {
