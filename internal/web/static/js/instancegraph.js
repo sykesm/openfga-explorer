@@ -105,7 +105,7 @@ function applyPatch(patch) {
  * An instance-graph edge: user (source) → object (target), and the object's
  * relation it stands for. id is its element ID, set by the server
  * (web.edgeData), which edge lists and graph elements share.
- * @typedef {{ id: string, source: string, target: string, label: string, relation?: string, sourceLabel?: string, targetLabel?: string }} EdgeData
+ * @typedef {{ id: string, source: string, target: string, label: string, relation: string, sourceLabel?: string, targetLabel?: string }} EdgeData
  */
 
 /** @param {EdgeData} d */

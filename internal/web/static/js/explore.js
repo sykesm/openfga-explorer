@@ -248,7 +248,7 @@ function tapInstanceEdge(edge) {
   const count = edge.connectedNodes('[kind = "count"]');
   if (count.length) { openChooser(count.data()); return; }
   const d = /** @type {EdgeData} */ (edge.data());
-  const rel = d.relation || d.label.split(' ')[0]; // graphs saved before edges carried it
+  const rel = d.relation;
   const go = () => {
     const row = document.getElementById(`rel-${rel}`);
     if (row) goToRelation(row);
