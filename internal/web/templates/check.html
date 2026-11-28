@@ -236,7 +236,7 @@
 
 {{/* The top-down reading: each step, its evidence, then the steps it rests on, nested. */}}
 {{define "why-down"}}{{range .}}<li class="step{{if .Reason}} reason{{end}}{{if .Repeat}} repeat{{end}}"{{template "step-nodes" .}}><span class="ft">{{.Text}}{{if .Repeat}} <span class="muted">(see above)</span>{{end}}</span>{{template "step-loc" .}}
-  {{- if not .Repeat}}{{template "why-ev" .Evidence}}{{with .Under}}<ul class="steps-down">{{template "why-down" .}}</ul>{{end}}{{end}}</li>{{end}}{{end}}
+  {{- if not .Repeat}}{{template "why-ev" .Evidence}}{{if .Under}}<ul class="steps-down band{{.Band}}">{{template "why-down" .Under}}</ul>{{end}}{{end}}</li>{{end}}{{end}}
 {{/* A step's graph nodes, and the button that shows them in the graph (trace.js). */}}
 {{define "step-nodes"}}{{with .Nodes}} data-nodes="{{.}}"{{end}}{{end}}
 {{define "step-loc"}}{{with .Nodes}}<button type="button" class="step-loc" data-act="step-graph" aria-pressed="false" aria-label="Show this step in the graph" title="Show this step in the graph (press again to let go)">◎</button>{{end}}{{end}}

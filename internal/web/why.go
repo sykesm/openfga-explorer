@@ -19,7 +19,14 @@ type whyStep struct {
 	// Nodes are the graph nodes the step covers, space-separated (see
 	// trace.WhyStep.Nodes), so the page can show the step in the graph.
 	Nodes string
+	// Band colors the guide line of the steps nested under this one in the
+	// top-down reading, by depth (1 to whyBands, then again from 1), as
+	// editors color matching brackets.
+	Band int
 }
+
+// whyBands is the number of guide-line colors (--band1… in app.css).
+const whyBands = 5
 
 // whyEvidence is a tuple or model rule a step rests on, tied to the model
 // relation it belongs to.
@@ -84,8 +91,8 @@ func whySteps(steps []trace.WhyStep, m *schema.Model, l traceLinks) []whyStep {
 // expanded.
 func whyDown(down []trace.DownStep, m *schema.Model, l traceLinks) []whyStep {
 	b := newWhyBuilder(m, l)
-	var conv func(ds []trace.DownStep) []whyStep
-	conv = func(ds []trace.DownStep) []whyStep {
+	var conv func(ds []trace.DownStep, depth int) []whyStep
+	conv = func(ds []trace.DownStep, depth int) []whyStep {
 		out := make([]whyStep, 0, len(ds))
 		for _, d := range ds {
 			if d.Repeat {
@@ -94,12 +101,13 @@ func whyDown(down []trace.DownStep, m *schema.Model, l traceLinks) []whyStep {
 				continue
 			}
 			ws := b.step(d.Sentence, d.WhyStep)
-			ws.Under = conv(d.Under)
+			ws.Under = conv(d.Under, depth+1)
+			ws.Band = depth%whyBands + 1
 			out = append(out, ws)
 		}
 		return out
 	}
-	return conv(down)
+	return conv(down, 0)
 }
 
 // whyFlat is the top-down reading as a numbered list (see trace.DownFlat).

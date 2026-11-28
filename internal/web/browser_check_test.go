@@ -1480,3 +1480,42 @@ func TestBrowserCheckReplayClearsSelection(t *testing.T) {
 	}
 	b.checkClean("replay clears selection")
 }
+
+// TestBrowserCheckNestedBands: in the nested reading, each level's guide
+// line has its own color (cycling, as editors color matching brackets), so
+// a step's supporting steps are easy to tell apart from its neighbors'.
+func TestBrowserCheckNestedBands(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
+		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
+	b.waitFor("steps", `document.querySelector('.facts [data-act="reading"][data-reading="down"]')`)
+	b.run(chromedp.Click(`.facts [data-act="reading"][data-reading="down"]`, chromedp.ByQuery))
+	// Each nested list: its depth, its band, and its line's color.
+	got := eval[[]string](b, `[...document.querySelectorAll('.facts ul.steps-down ul.steps-down')].map((u) => {
+		let d = 0; for (let p = u.parentElement; p; p = p.parentElement) if (p.matches?.('ul.steps-down')) d++;
+		return d + ' ' + ([...u.classList].find((c) => c.startsWith('band')) || '') + ' ' + getComputedStyle(u).borderLeftColor; })`)
+	if len(got) < 3 {
+		t.Fatalf("only %d nested lists: %q", len(got), got)
+	}
+	colors := map[int]string{}
+	for _, g := range got {
+		var depth int
+		var band, color string
+		fmt.Sscanf(g, "%d %s", &depth, &band)
+		color = g[strings.Index(g, "rgb"):]
+		if want := fmt.Sprintf("band%d", (depth-1)%5+1); band != want {
+			t.Errorf("a list at depth %d has %q, want %s", depth, band, want)
+		}
+		if c, ok := colors[depth]; ok && c != color {
+			t.Errorf("two lists at depth %d have different colors: %s and %s", depth, c, color)
+		}
+		colors[depth] = color
+	}
+	for d := range colors {
+		if c, ok := colors[d+1]; ok && c == colors[d] {
+			t.Errorf("depths %d and %d share a color (%s)", d, d+1, c)
+		}
+	}
+	b.checkClean("nested bands")
+}

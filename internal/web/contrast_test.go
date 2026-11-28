@@ -23,7 +23,7 @@ func TestPaletteContrast(t *testing.T) {
 	textTokens := []string{"fg", "muted", "accent", "allowed", "denied", "unknown", "error", "skipped", "mismatch", "probe", "ttu", "direct", "derived", "hybrid"}
 	for i, theme := range []string{"light", "dark"} {
 		vars := map[string]string{}
-		for _, m := range regexp.MustCompile(`--([a-z]+):\s*(#[0-9a-fA-F]{6})`).FindAllSubmatch(blocks[i][1], -1) {
+		for _, m := range regexp.MustCompile(`--([a-z0-9]+):\s*(#[0-9a-fA-F]{6})`).FindAllSubmatch(blocks[i][1], -1) {
 			vars[string(m[1])] = string(m[2])
 		}
 		for _, bg := range []string{"bg", "panel"} {
@@ -31,6 +31,14 @@ func TestPaletteContrast(t *testing.T) {
 				c := contrast(vars[tok], vars[bg])
 				if c < 4.5 {
 					t.Errorf("%s theme: --%s %s on --%s %s has contrast %.2f, want ≥ 4.5", theme, tok, vars[tok], bg, vars[bg], c)
+				}
+			}
+			// Lines (the nested reading's guide lines) need 3:1 (WCAG 1.4.11).
+			for _, tok := range []string{"band1", "band2", "band3", "band4", "band5"} {
+				if vars[tok] == "" {
+					t.Errorf("%s theme: --%s is missing", theme, tok)
+				} else if c := contrast(vars[tok], vars[bg]); c < 3 {
+					t.Errorf("%s theme: --%s %s on --%s %s has contrast %.2f, want ≥ 3", theme, tok, vars[tok], bg, vars[bg], c)
 				}
 			}
 		}

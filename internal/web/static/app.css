@@ -30,6 +30,14 @@
   --direct: #0067a5;
   --derived: #6a4bb8;
   --hybrid: #006d75;
+  /* Guide lines of the nested "Why" reading, by depth (as editors color
+     matching brackets): Okabe–Ito hues apart from the outcome colors, at
+     least 3:1 as lines. */
+  --band1: #0072b2;
+  --band2: #a86500;
+  --band3: #007a5c;
+  --band4: #a8447a;
+  --band5: #6f6400;
   --radius: 8px;
   /* Raised surfaces: popups (menus, lists, popovers), cards over the graph, dialogs. */
   --shadow-pop: 0 8px 24px rgb(0 0 0 / .2);
@@ -59,6 +67,11 @@
     --direct: #56b4e9;
     --derived: #a991f2;
     --hybrid: #4fc9d0;
+    --band1: #56b4e9;
+    --band2: #e69f00;
+    --band3: #2fbf95;
+    --band4: #e08ab8;
+    --band5: #e0d24a;
     color-scheme: dark;
   }
 }
@@ -583,7 +596,13 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: 13px; }
 /* The top-down reading: nested steps, each level joined by a guide line to
    the step it supports. */
 .facts ul.steps-down { list-style: none; margin: 4px 0; padding-left: 4px; font-size: 13px; }
-.facts ul.steps-down ul.steps-down { margin: 2px 0 2px 6px; padding-left: 14px; border-left: 1px solid var(--line); }
+.facts ul.steps-down ul.steps-down { margin: 2px 0 2px 6px; padding-left: 14px; border-left: 2px solid var(--line); }
+/* Each level its own color, cycling (why.go sets the band). */
+.facts ul.steps-down ul.steps-down.band1 { border-left-color: var(--band1); }
+.facts ul.steps-down ul.steps-down.band2 { border-left-color: var(--band2); }
+.facts ul.steps-down ul.steps-down.band3 { border-left-color: var(--band3); }
+.facts ul.steps-down ul.steps-down.band4 { border-left-color: var(--band4); }
+.facts ul.steps-down ul.steps-down.band5 { border-left-color: var(--band5); }
 .facts li.step.repeat > .ft { color: var(--muted); }
 /* Linking steps to the graph: ◎ shows a step there; the step pointed at,
    pinned, or covering the selected node is marked on its sentence only (so
