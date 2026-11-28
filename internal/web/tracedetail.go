@@ -9,29 +9,29 @@ import (
 	"github.com/sykesm/openfga-explorer/internal/trace"
 )
 
-// nodeDetail is the content of the trace's node detail panel. It is computed
-// here, with the links it offers, so the browser only lays it out.
+// nodeDetail is the content of a trace node's detail card. It is computed
+// here, with the links it offers, and laid out by check.html ("node-card").
 type nodeDetail struct {
-	Title string       `json:"title"`
-	Rows  []detailRow  `json:"rows"`
-	Links []detailLink `json:"links,omitempty"`
+	Title string
+	Rows  []detailRow
+	Links []detailLink
 }
 
 type detailRow struct {
-	Key   string       `json:"key"`
-	Value string       `json:"value,omitempty"`
-	Items []detailLink `json:"items,omitempty"`
+	Key   string
+	Value string
+	Items []detailLink
 }
 
 // detailLink is a link (Href) or an action button (Act, e.g. re-running the
 // check in another evaluation Order).
 type detailLink struct {
-	Text  string `json:"text"`
-	Href  string `json:"href,omitempty"`
-	Note  string `json:"note,omitempty"`
-	Act   string `json:"act,omitempty"`
-	Order string `json:"order,omitempty"`
-	Ghost bool   `json:"ghost,omitempty"`
+	Text  string
+	Href  string
+	Note  string
+	Act   string
+	Order string
+	Ghost bool
 }
 
 // traceLinks builds the links a trace offers, keeping the request's context.
@@ -59,8 +59,16 @@ func (l traceLinks) explore(object, relation string) string {
 	return l.base + "/explore?" + q.Encode()
 }
 
-// addNodeDetails attaches a "detail" to every trace node in the graph.
-func addNodeDetails(t *trace.Trace, g *trace.Graph, l traceLinks, m *schema.Model) {
+// nodeCard is one node's detail card. The result renders a <template> per
+// card (check.html, "node-card"), and the page shows the selected node's.
+type nodeCard struct {
+	ID string
+	nodeDetail
+}
+
+// nodeCards builds the detail card of every trace node in the graph, and of
+// each "more" node (edges the walk did not draw).
+func nodeCards(t *trace.Trace, g *trace.Graph, l traceLinks, m *schema.Model) []nodeCard {
 	nodes := map[string]*trace.Node{}
 	var walk func(n *trace.Node)
 	walk = func(n *trace.Node) {
@@ -74,19 +82,53 @@ func addNodeDetails(t *trace.Trace, g *trace.Graph, l traceLinks, m *schema.Mode
 		}
 	}
 	walk(t.Root)
-	for i := range g.Elements {
-		e := &g.Elements[i]
+	var cards []nodeCard
+	for _, e := range g.Elements {
 		if e.Group != "nodes" {
 			continue
 		}
 		title := strings.ReplaceAll(e.Data.Label, "\n", " ")
 		switch {
 		case nodes[e.Data.ID] != nil:
-			e.Data.Detail = detailFor(nodes[e.Data.ID], title, l, m)
+			cards = append(cards, nodeCard{e.Data.ID, detailFor(nodes[e.Data.ID], title, l, m)})
 		case e.Data.Kind == trace.KindMore:
-			e.Data.Detail = nodeDetail{Title: title, Links: []detailLink{{Text: "Browse these edges", Href: l.explore(e.Data.Object, e.Data.Relation), Ghost: true}}}
+			cards = append(cards, nodeCard{e.Data.ID, nodeDetail{Title: title, Links: []detailLink{{Text: "Browse these edges", Href: l.explore(e.Data.Object, e.Data.Relation), Ghost: true}}}})
 		}
 	}
+	return cards
+}
+
+// grantCard is the card "Show granting tuples" opens: the tuples that reach
+// the user at the end of a granting path, then the others the paths go
+// through. Each names the graph edge it is on, to select it.
+type grantCard struct {
+	Title          string
+	Grants, Others []grantTuple
+}
+
+type grantTuple struct{ Tuple, Edge string }
+
+// grantsCard lists the graph's granting tuples (edges marked "grant") and
+// the other tuples on the granting path ("flowpath"), each once.
+func grantsCard(g *trace.Graph) grantCard {
+	var c grantCard
+	seen := map[string]bool{}
+	for _, grant := range []bool{true, false} {
+		for _, e := range g.Elements {
+			if e.Group != "edges" || e.Data.Tuple == "" || seen[e.Data.Tuple] || e.HasClass("grant") != grant || (!grant && !e.HasClass("flowpath")) {
+				continue
+			}
+			seen[e.Data.Tuple] = true
+			t := grantTuple{e.Data.Tuple, e.Data.ID}
+			if grant {
+				c.Grants = append(c.Grants, t)
+			} else {
+				c.Others = append(c.Others, t)
+			}
+		}
+	}
+	c.Title = fmt.Sprintf("%d %s", len(c.Grants), plural("granting tuple", len(c.Grants)))
+	return c
 }
 
 func detailFor(n *trace.Node, title string, l traceLinks, m *schema.Model) nodeDetail {

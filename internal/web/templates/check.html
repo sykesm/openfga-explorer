@@ -210,7 +210,7 @@
       <p class="graph-note sm" hidden>Part of the graph is out of view: drag or scroll to see it, or <button type="button" class="linkish" data-act="fit">Fit all</button></p>
       {{/* The selected node's details: a card over the graph, shown while something is selected. */}}
       <section id="node-detail" class="node-detail" aria-live="polite" aria-label="Selected node">
-        <p class="nd-empty muted sm">Select a node in the graph or a line of the text trace to see what it means and where to go next.</p>
+        {{template "nd-empty"}}
       </section>
       <button type="button" class="panel-rail" data-act="toggle-pane" aria-controls="inspector" aria-expanded="true" title="Show the reading pane (T)">Why ›</button>
     </div>
@@ -222,6 +222,13 @@
 </fga-split>
 <script type="application/json" id="trace-data">{{json .Graph}}</script>
 <script type="text/markdown" id="trace-md">{{.Markdown}}</script>
+{{/* The cards #node-detail shows (trace.js): one per node, the granting tuples, and the empty state. */}}
+<div class="node-cards" hidden>
+  <template data-card="empty">{{template "nd-empty"}}</template>
+  <template data-card="grants">{{template "grant-card" .GrantCard}}</template>
+  {{range .Cards}}<template data-node="{{.ID}}">{{template "node-card" .}}</template>
+  {{end}}
+</div>
 </fga-trace>
 {{end}}{{end}}
 
@@ -241,3 +248,22 @@
 {{define "step-loc"}}{{with .Nodes}}<button type="button" class="step-loc" data-act="step-graph" aria-pressed="false" aria-label="Show this step in the graph" title="Show this step in the graph (press again to let go)">◎</button>{{end}}{{end}}
 {{/* One "Why" step in a flat reading (user up, or numbered top-down): the sentence, its graph link, then its evidence. */}}
 {{define "why-step"}}<li class="step{{if .Reason}} reason{{end}}"{{template "step-nodes" .}}><span class="ft">{{.Text}}</span>{{template "step-loc" .}}{{template "why-ev" .Evidence}}</li>{{end}}
+
+{{define "nd-empty"}}<p class="nd-empty muted sm">Select a node in the graph or a line of the text trace to see what it means and where to go next.</p>{{end}}
+
+{{/* A node's detail card (nodeDetail, tracedetail.go). */}}
+{{define "node-card"}}<button type="button" class="close" aria-label="Clear the selection">×</button>
+<h3 id="node-detail-title">{{.Title}}</h3>
+<dl>{{range .Rows}}<dt>{{.Key}}</dt><dd>{{if .Items}}<ul class="checks">{{range .Items}}<li>{{if .Href}}<a href="{{.Href}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{with .Note}} <span class="muted">{{.}}</span>{{end}}</li>{{end}}</ul>{{else}}{{.Value}}{{end}}</dd>{{end}}</dl>
+<div class="links">{{range .Links}}{{if .Act}}<button type="button" class="btn sm" data-act="{{.Act}}" data-order="{{.Order}}">{{.Text}}</button>{{else if .Href}}<a class="btn sm{{if .Ghost}} ghost{{end}}" href="{{.Href}}">{{.Text}}</a>{{else}}<span class="muted">{{.Text}}</span>{{end}} {{end}}</div>{{end}}
+
+{{/* The granting tuples (grantCard, tracedetail.go); each selects its edge in the graph. */}}
+{{define "grant-card"}}<button type="button" class="close" aria-label="Clear the selection">×</button>
+<h3 id="node-detail-title">{{.Title}}</h3>
+<p class="muted sm">The tuples that reach the user at the end of a granting path. Select one to find it in the graph.</p>
+{{template "grant-list" .Grants}}
+{{if .Others}}<h4 class="sm">Also on the granting paths</h4>
+<p class="muted sm">Tuples the paths go through on the way (parents, group memberships, …).</p>
+{{template "grant-list" .Others}}{{end}}{{end}}
+
+{{define "grant-list"}}<ul class="grant-list">{{range .}}<li><button type="button" class="linkish" data-edge="{{.Edge}}"><code>{{.Tuple}}</code></button></li>{{end}}</ul>{{end}}

@@ -252,7 +252,7 @@ func TestBrowserCheckKeepsView(t *testing.T) {
 	if fold == "" {
 		t.Fatal("no folded branch to open")
 	}
-	sel := eval[string](b, `(() => { const n = `+cy+`.nodes(':visible').not('.fold').filter((n) => n.data('detail'))[1]; n.emit('tap'); n.select(); return n.id(); })()`)
+	sel := eval[string](b, `(() => { const n = `+cy+`.nodes(':visible').not('.fold').filter((n) => !!document.querySelector('.node-cards > template[data-node="' + n.id() + '"]'))[1]; n.emit('tap'); n.select(); return n.id(); })()`)
 	b.run(chromedp.Evaluate(`void `+cy+`.viewport({ zoom: 1.7, pan: { x: 123, y: 45 } })`, nil))
 	b.waitFor("view saved", `(JSON.parse(Object.entries(sessionStorage).find(([k]) => k.startsWith('fgax.checkView:'))?.[1] || '{}').zoom === 1.7)`)
 

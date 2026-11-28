@@ -254,6 +254,16 @@ func TestExploreFragments(t *testing.T) {
 }
 
 // traceData extracts the graph JSON embedded in a check result.
+// nodeCardsIn returns the node detail cards a check result renders, by node
+// ID, as text with HTML entities decoded.
+func nodeCardsIn(body string) map[string]string {
+	cards := map[string]string{}
+	for _, m := range regexp.MustCompile(`(?s)<template data-node="([^"]+)">(.*?)</template>`).FindAllStringSubmatch(body, -1) {
+		cards[m[1]] = html.UnescapeString(m[2])
+	}
+	return cards
+}
+
 func traceData(t *testing.T, body string) trace.Graph {
 	t.Helper()
 	m := regexp.MustCompile(`(?s)<script type="application/json" id="trace-data">(.*?)</script>`).FindStringSubmatch(body)
@@ -280,21 +290,17 @@ func TestCheckRun(t *testing.T) {
 		"Showing the shortest explanation", `data-done-path="Access is allowed.`)
 
 	g := traceData(t, body)
-	var details, skippedWithHint, path int
+	cards := nodeCardsIn(body)
+	details := len(cards)
+	var skippedWithHint, path int
 	for _, e := range g.Elements {
 		if e.HasClass("flowpath") {
 			path++
 		}
-		if e.Group != "nodes" || e.Data.Detail == nil {
-			continue
-		}
-		details++
-		d := e.Data.Detail.(map[string]any)
-		if e.Data.Kind == trace.KindSkipped && e.Data.Hint == trace.Denied {
+		if e.Group == "nodes" && e.Data.Kind == trace.KindSkipped && e.Data.Hint == trace.Denied {
 			skippedWithHint++
-			rows, _ := json.Marshal(d["rows"])
-			if !strings.Contains(string(rows), "this branch does not hold") {
-				t.Errorf("skipped node detail rows: %s", rows)
+			if !strings.Contains(cards[e.Data.ID], "this branch does not hold") {
+				t.Errorf("skipped node %s card: %s", e.Data.ID, cards[e.Data.ID])
 			}
 		}
 	}
@@ -311,14 +317,10 @@ func TestCheckRun(t *testing.T) {
 	form = url.Values{"user": {"user:mallory"}, "relation": {"can_view"}, "object": {"document:doc-0004"}, "context": {ctx}}
 	_, body = x.post("~/check/run", form)
 	mustContain(t, "denied result", body, `class="verdict v-denied"`, "excluded by “but not blocked from org”")
-	g = traceData(t, body)
 	found := false
-	for _, e := range g.Elements {
-		if d, ok := e.Data.Detail.(map[string]any); ok {
-			b, _ := json.Marshal(d)
-			if strings.Contains(html.UnescapeString(string(b)), "Trace from here") && strings.Contains(string(b), "context=") {
-				found = true
-			}
+	for _, c := range nodeCardsIn(body) {
+		if strings.Contains(c, "Trace from here") && strings.Contains(c, "context=") {
+			found = true
 		}
 	}
 	if !found {
@@ -413,10 +415,10 @@ func TestModularModel(t *testing.T) {
 	_, body = x.post("~/check/run", form)
 	mustContain(t, "check", body, `class="verdict v-allowed"`)
 	found := false
+	cards := nodeCardsIn(body)
 	for _, e := range traceData(t, body).Elements {
-		if d, ok := e.Data.Detail.(map[string]any); ok && strings.HasSuffix(e.Data.Label, "#can_audit") {
-			b, _ := json.Marshal(d)
-			found = strings.Contains(string(b), "compliance (compliance.fga), added to document (extend type)")
+		if e.Group == "nodes" && strings.HasSuffix(e.Data.Label, "#can_audit") {
+			found = strings.Contains(cards[e.Data.ID], "compliance (compliance.fga), added to document (extend type)")
 		}
 	}
 	if !found {

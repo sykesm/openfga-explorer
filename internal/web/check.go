@@ -182,6 +182,9 @@ type checkResult struct {
 	Context, Contextual string
 	// Grants counts the granting tuples reachable from the root along allowed links.
 	Grants int
+	// Cards are the nodes' detail cards; GrantCard lists the granting tuples.
+	Cards     []nodeCard
+	GrantCard grantCard
 	// Gaps explains where the walk was cut short; empty means exhaustive.
 	Gaps []string
 	// Holders are the user types that can hold the relation (for "who else has this?");
@@ -499,18 +502,19 @@ func (s *Server) checkResult(tr *trace.Trace, run checkRun, m *schema.Model, bas
 	req := run.req
 	graph := tr.Graph()
 	links := traceLinks{base: base, user: req.User, context: run.context, contextual: run.contextual}
-	addNodeDetails(tr, graph, links, m)
 	gaps := tr.Gaps()
 	ex := tr.Explanation(s.displayObject)
 	res := &checkResult{
-		Order:    run.order,
-		CacheTTL: walkCacheTTL,
-		Trace:    tr,
-		Lines:    tr.Lines(),
-		Graph:    graph,
-		Decision: tr.Decision(),
-		Walker:   tr.Root.Outcome,
-		Link:     run.link(base),
+		Order:     run.order,
+		CacheTTL:  walkCacheTTL,
+		Trace:     tr,
+		Lines:     tr.Lines(),
+		Graph:     graph,
+		Cards:     nodeCards(tr, graph, links, m),
+		GrantCard: grantsCard(graph),
+		Decision:  tr.Decision(),
+		Walker:    tr.Root.Outcome,
+		Link:      run.link(base),
 
 		Context:    run.context,
 		Contextual: run.contextual,

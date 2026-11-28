@@ -176,9 +176,6 @@ type ElementData struct {
 	Relation string `json:"-"`
 	// Depth is a granting-path node's distance from the root (see markGrantingPath).
 	Depth *int `json:"depth,omitempty"`
-	// Detail is what the side panel shows for a node, attached by the web
-	// layer (web.nodeDetail).
-	Detail any `json:"detail,omitempty"`
 
 	Source string `json:"source,omitempty"`
 	Target string `json:"target,omitempty"`

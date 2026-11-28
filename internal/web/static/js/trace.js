@@ -4,7 +4,7 @@
 // details, text trace), exports, and keeping the view across visits. The
 // server computes what to show (granting path, folds, node details); this
 // module draws it and handles interaction.
-import { $, $$, baseOpts, color, esc, fitCapped, pal, reducedMotion, scrollBehavior, session, stateKey, store, whenLoaded } from './core.js';
+import { $, $$, baseOpts, color, fitCapped, pal, reducedMotion, scrollBehavior, session, stateKey, store, whenLoaded } from './core.js';
 import { onEscape, onKey } from './shortcuts.js';
 import { applyFolds, expandFold, frameReadable, READABLE_ZOOM, reveal, traceLayout, traceStyle } from './tracegraph.js';
 import { PathFlow, Player, ViewOwner } from './traceplayer.js';
@@ -45,40 +45,25 @@ function toggleGrants(t, btn) {
   cy.stop();
   cy.animate({ fit: { eles: shown, padding: 80 }, duration: reducedMotion() ? 0 : 300,
     complete: () => { if (cy.zoom() > 1.2) { cy.zoom(1.2); cy.center(shown); } } });
-  if (!box) return;
-  /** @param {any} edges @returns {string} */
-  const list = (edges) => {
-    /** @type {Map<string, string>} tuple → edge id */
-    const m = new Map();
-    edges.forEach((/** @type {any} */ e) => { if (!m.has(e.data('tuple'))) m.set(e.data('tuple'), e.id()); });
-    return `<ul class="grant-list">${[...m].map(([tu, id]) => `<li><button type="button" class="linkish" data-edge="${esc(id)}"><code>${esc(tu)}</code></button></li>`).join('')}</ul>`;
-  };
-  const n = new Set(grants.map((/** @type {any} */ e) => e.data('tuple'))).size;
-  box.innerHTML = `<button type="button" class="close" aria-label="Clear the selection">×</button>
-    <h3 id="node-detail-title">${n} granting tuple${n === 1 ? '' : 's'}</h3>
-    <p class="muted sm">The tuples that reach the user at the end of a granting path. Select one to find it in the graph.</p>
-    ${list(grants)}
-    ${others.length ? `<h4 class="sm">Also on the granting paths</h4>
-    <p class="muted sm">Tuples the paths go through on the way (parents, group memberships, …).</p>${list(others)}` : ''}`;
+  showCard(t, '[data-card="grants"]');
 }
 
-/** Shows the server-computed detail for a node. @param {FgaTrace} t @param {any} node */
-function showDetail(t, node) {
+/**
+ * Shows one of the cards the server rendered with the result (check.html,
+ * .node-cards) in #node-detail.
+ * @param {FgaTrace} t @param {string} which the card's <template> selector
+ * @returns {boolean} whether there was such a card
+ */
+function showCard(t, which) {
   const box = $('#node-detail', t);
-  const d = node.data('detail');
-  if (!box || !d) return;
-  /** @param {any} l */
-  const link = (l) => (l.act
-    ? `<button type="button" class="btn sm" data-act="${esc(l.act)}" data-order="${esc(l.order)}">${esc(l.text)}</button>`
-    : l.href ? `<a class="btn sm${l.ghost ? ' ghost' : ''}" href="${esc(l.href)}">${esc(l.text)}</a>` : `<span class="muted">${esc(l.text)}</span>`);
-  const rows = (d.rows || []).map((/** @type {any} */ r) => `<dt>${esc(r.key)}</dt><dd>${r.items
-    ? `<ul class="checks">${r.items.map((/** @type {any} */ i) => `<li>${i.href ? `<a href="${esc(i.href)}">${esc(i.text)}</a>` : esc(i.text)}${i.note ? ` <span class="muted">${esc(i.note)}</span>` : ''}</li>`).join('')}</ul>`
-    : esc(r.value)}</dd>`).join('');
-  box.innerHTML = `<button type="button" class="close" aria-label="Clear the selection">×</button>
-    <h3 id="node-detail-title">${esc(d.title)}</h3><dl>${rows}</dl><div class="links">${(d.links || []).map(link).join(' ')}</div>`;
+  const tpl = /** @type {HTMLTemplateElement | null} */ ($(`.node-cards > template${which}`, t));
+  if (!box || !tpl) return false;
+  box.replaceChildren(tpl.content.cloneNode(true));
+  return true;
 }
 
-const EMPTY_DETAIL = '<p class="nd-empty muted sm">Select a node in the graph or a line of the text trace to see what it means and where to go next.</p>';
+/** Shows a node's detail card. @param {FgaTrace} t @param {any} node */
+const showDetail = (t, node) => showCard(t, `[data-node="${CSS.escape(node.id())}"]`);
 
 /**
  * The replay (play, step, back, scrub, skip to the end) takes over the
@@ -94,7 +79,7 @@ function replayTakesOver(t) {
 /** Clears the selection and its details. @param {FgaTrace} t */
 function clearDetail(t) {
   const box = $('#node-detail', t);
-  if (box && !$('.nd-empty', box)) box.innerHTML = EMPTY_DETAIL;
+  if (box && !$('.nd-empty', box)) showCard(t, '[data-card="empty"]');
   t.view?.cy.elements().unselect();
   $$('.tl.sel', t).forEach((l) => l.classList.remove('sel'));
 }
