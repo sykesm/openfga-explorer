@@ -581,3 +581,23 @@ func TestUnknownStoreAndModel(t *testing.T) {
 	mustContain(t, "unknown store", body, "openfga:")
 	x.get(strings.Replace(x.base, "/m/latest", "/m/01ARZ3NDEKTSV4RRFFQ69G5FAV", 1)+"/explore", http.StatusNotFound)
 }
+
+// TestModelJSONRevalidates: the type index and the type graph carry an ETag
+// of their content, and a browser that has them gets a 304.
+func TestModelJSONRevalidates(t *testing.T) {
+	x := newTestExplorer(t)
+	for _, path := range []string{"~/api/schema", "~/api/types"} {
+		resp, _ := x.get(path, http.StatusOK)
+		etag := resp.Header.Get("ETag")
+		if etag == "" || resp.Header.Get("Cache-Control") != "private, no-cache" {
+			t.Errorf("%s: ETag %q, Cache-Control %q", path, etag, resp.Header.Get("Cache-Control"))
+			continue
+		}
+		if again, _ := x.get(path, http.StatusOK); again.Header.Get("ETag") != etag {
+			t.Errorf("%s: ETag changed between requests (%q, %q)", path, etag, again.Header.Get("ETag"))
+		}
+		req, _ := http.NewRequest(http.MethodGet, x.url(path), nil)
+		req.Header.Set("If-None-Match", etag)
+		x.do(req, http.StatusNotModified)
+	}
+}

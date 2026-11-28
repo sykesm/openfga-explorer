@@ -1,12 +1,16 @@
 package web
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	openfgav1 "github.com/openfga/api/proto/openfga/v1"
 	"github.com/openfga/language/pkg/go/transformer"
@@ -117,9 +121,7 @@ func (s *Server) handleTypeIndex(w http.ResponseWriter, r *http.Request) {
 		t := v.Model.Types[tn]
 		out = append(out, typeEntry{T: tn, R: t.RelationNames, M: t.Source.Module})
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "private, max-age=60")
-	_ = json.NewEncoder(w).Encode(out)
+	writeModelJSON(w, r, out)
 }
 
 func (s *Server) handleSchemaJSON(w http.ResponseWriter, r *http.Request) {
@@ -158,10 +160,27 @@ func (s *Server) handleSchemaJSON(w http.ResponseWriter, r *http.Request) {
 			Label: strings.Join(labels[k], "\n"), Count: len(labels[k]), Relations: rels[k],
 		}})
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(struct {
+	writeModelJSON(w, r, struct {
 		Elements []any `json:"elements"`
 	}{els})
+}
+
+// writeModelJSON sends JSON derived from the model alone (the type index,
+// the type graph). Its ETag hashes the body, so a browser revalidates with a
+// cheap 304 instead of downloading it again. Nothing is kept without asking
+// (no-cache): a model ID never changes, but this server's output can after
+// an upgrade.
+func writeModelJSON(w http.ResponseWriter, r *http.Request, v any) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	sum := sha256.Sum256(b)
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:12])+`"`)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
 }
 
 // cyElement is a Cytoscape.js element (a node or an edge) with data D.
