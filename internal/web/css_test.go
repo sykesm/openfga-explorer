@@ -115,3 +115,25 @@ func TestStackingLayers(t *testing.T) {
 		}
 	}
 }
+
+// TestCornerRadii: corners are one of the --radius* tokens (or square, or
+// a circle), so similar elements round alike.
+func TestCornerRadii(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rs := regexp.MustCompile(`border-radius:\s*([^;}]+)`).FindAllSubmatch(css, -1)
+	if len(rs) == 0 {
+		t.Fatal("no border-radius found")
+	}
+	part := regexp.MustCompile(`^(0|50%|var\(--radius(-[a-z]+)?\))$`)
+	for _, m := range rs {
+		for p := range strings.FieldsSeq(string(m[1])) {
+			if !part.MatchString(p) {
+				t.Errorf("border-radius: %s is not a --radius* token", m[1])
+				break
+			}
+		}
+	}
+}
