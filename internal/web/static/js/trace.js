@@ -105,7 +105,7 @@ function copyMarkdown(t, btn) {
   // The steps as numbered from the user up to the object, whatever reading is shown.
   const facts = $$('.facts ol.steps[data-reading="up"] > li.step', t).map((li) => `${li.classList.contains('reason') ? '✗ ' : ''}${$('.ft', li)?.textContent.trim() || ''}`);
   const md = [
-    `**${$('.big', v)?.textContent.trim() || ''}**: ${$('.headline', v)?.textContent.trim() || ''}`,
+    `**${$('.big', v)?.textContent.trim() || ''}**: ${$('.why-lead', t)?.textContent.trim() || ''}`,
     ...(facts.length ? ['', 'Why:', ...facts.map((f, i) => `${i + 1}. ${f}`)] : []),
     '', '```text', $('#trace-plain', t)?.textContent.trim() || '', '```',
     '', `Permalink: ${new URL($('.permalink', v)?.getAttribute('href') || '', location.href)}`,

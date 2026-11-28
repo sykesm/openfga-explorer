@@ -197,10 +197,6 @@ type checkResult struct {
 	WhyDown []whyStep
 	// WhyFlat is the top-down reading as a numbered list.
 	WhyFlat []whyStep
-	// Headline is the explanation's headline without the verdict word (the
-	// page shows the verdict), and Because what follows its " — " (empty
-	// when there is none), which the page puts on a line of its own.
-	Headline, Because string
 	// Summary is the one-line form summary; Done the player's closing status.
 	Summary string
 	Done    doneText
@@ -525,7 +521,6 @@ func (s *Server) checkResult(tr *trace.Trace, run checkRun, m *schema.Model, bas
 		Summary: checkSummary(req.User, req.Relation, req.Object, run.context),
 		Done:    doneTexts(tr.Decision(), run.order, len(gaps) == 0),
 	}
-	res.Headline, res.Because, _ = strings.Cut(trimVerdict(ex.Headline), " — ")
 	if subj, err := schema.ParseSubject(req.User); err == nil {
 		res.UserType = subj.Type
 		if subj.Relation != "" {

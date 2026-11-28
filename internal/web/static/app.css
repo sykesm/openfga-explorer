@@ -476,8 +476,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: 13px; }
 .big-empty { text-align: center; padding: 48px 0; max-width: 620px; margin: 0 auto; }
 
 /* The verdict: the answer, its stats, Permalink and "Save to scenario" (a
-   small popover holding the button and its option) on one line; the
-   headline sentence under it. */
+   small popover holding the button and its option), on one line. Why, in a
+   sentence, leads the Why tab (.why-lead). */
 .verdict { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
 .verdict.v-allowed { border-left-color: var(--allowed); }
 .verdict.v-denied { border-left-color: var(--denied); }
@@ -493,10 +493,6 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: 13px; }
 .stats b { color: var(--fg); }
 .vtop .stats { gap: 2px 12px; }
 .stat-short { display: none; }
-/* The answer, then why on a line of its own, across the box (long IDs wrap). */
-.headline { font-size: 15px; margin: 4px 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
-.headline .because { display: block; }
-.verdict .headline { margin: 6px 0 0; }
 .save-menu > .capture { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: min(340px, 80vw);
   background: var(--panel); box-shadow: var(--shadow-pop); }
 /* "Add to scenario" and its option are one unit, set apart. */
@@ -587,6 +583,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: 13px; }
 /* Why: steps from the user up to the object (or the other readings); under
    each, the tuples and model rules it rests on. The step is what you read;
    the evidence is smaller supporting detail. */
+/* Why, in one sentence: what the steps below add up to. */
+.why-lead { margin: 2px 0 10px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .facts-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-bottom: 4px; }
 .reading-seg { margin: 6px 0 2px; }
 .facts-head .reading-seg { margin: 0; }
@@ -805,7 +803,7 @@ table.changes time { font-family: var(--mono); font-size: 12px; white-space: now
   .check-layout { padding: 10px 10px 32px; }
   /* The query and verdict: the answer, Permalink and Save on one row, the
      stats under them in small type (short counts: the "?" help has the full
-     account), then the headline. */
+     account). */
   .qsummary { font-size: 12px; }
   .verdict { padding: 8px 10px; }
   .verdict .big { font-size: 18px; flex: 1 1 auto; }
@@ -814,7 +812,6 @@ table.changes time { font-family: var(--mono); font-size: 12px; white-space: now
   .vtop .stats { order: 5; flex: 1 1 100%; font-size: 11.5px; }
   .stat-long { display: none; }
   .stat-short { display: inline; }
-  .verdict .headline { font-size: 14px; margin-top: 4px; }
   /* The reading pane or the graph. */
   .view-switch { display: flex; margin: 12px 0 0; }
   .view-switch button { flex: 1 1 0; min-height: 36px; }

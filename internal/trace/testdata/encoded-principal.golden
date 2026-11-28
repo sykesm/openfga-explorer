@@ -1,5 +1,6 @@
 decision: allowed (walker allowed)
 Allowed: principal:SVC%3ABUILD%23CI has can_view on document:doc-0001 — can_view on document:doc-0001 requires viewer and “member from org”, and each holds, and the exclusion “but not blocked from org” does not apply.
+lead: can_view needs both viewer and “member from org”. principal:SVC%3ABUILD%23CI has both, and “but not blocked from org” does not apply.
   1. principal:SVC%3ABUILD%23CI has member on group:platform
        tuple  group:platform#member@principal:SVC%3ABUILD%23CI  (group#member via principal)
   2. so principal:SVC%3ABUILD%23CI has member on group:eng, granted to group:platform#member

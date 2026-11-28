@@ -1388,23 +1388,27 @@ func TestBrowserCheckReplayFollows(t *testing.T) {
 	b.checkClean("replay follows")
 }
 
-// TestBrowserCheckHeadlineBecause: under the verdict, what follows the
-// headline's dash is on a line of its own, across the box; the text still
-// reads with the dash (Copy, screen readers).
-func TestBrowserCheckHeadlineBecause(t *testing.T) {
+// TestBrowserCheckWhyLead: the verdict is the answer alone (the question is
+// in the summary above it); why, in one sentence, leads the Why tab, for
+// allowed and denied results alike, and Copy takes it.
+func TestBrowserCheckWhyLead(t *testing.T) {
 	x := newTestExplorer(t)
 	b := newBrowser(t, x)
-	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
-		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
-	b.waitFor("headline", `document.querySelector('.verdict .headline .because')`)
-	got := eval[string](b, `(() => { const h = document.querySelector('.verdict .headline'), w = h.querySelector('.because');
-		const first = document.createRange(); first.selectNodeContents(h.firstChild);
-		return [w.getBoundingClientRect().top >= first.getBoundingClientRect().bottom - 1, h.textContent.includes(' — '),
-			Math.abs(w.getBoundingClientRect().width - h.getBoundingClientRect().width) <= 1].join(' '); })()`)
-	if got != "true true true" {
-		t.Errorf("headline (why on its own line | dash in the text | across the box): %q", got)
+	const ctx = `&context=%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`
+	for _, c := range []struct{ q, lead string }{
+		{`user=user:eng-002&relation=can_view&object=document:doc-0007`, `can_view needs both viewer and “member from org”. user:eng-002 has both, and “but not blocked from org” does not apply.`},
+		{`user=user:mallory&relation=can_view&object=document:doc-0004`, `They are excluded by “but not blocked from org” because user:mallory has blocked on organization:acme.`},
+	} {
+		b.open(`~/check?` + c.q + ctx)
+		b.waitFor("result", `document.querySelector('#check-result .verdict')`)
+		if got := eval[string](b, `(document.querySelector('.verdict').textContent.match(/ has | does not have /) || [''])[0]`); got != "" {
+			t.Errorf("%s: the verdict restates the question (%q)", c.q, got)
+		}
+		if got := eval[string](b, `document.querySelector('#rpanel-why > .why-lead')?.textContent || ''`); got != c.lead {
+			t.Errorf("%s: why lead\n got %q\nwant %q", c.q, got, c.lead)
+		}
 	}
-	b.checkClean("headline")
+	b.checkClean("why lead")
 }
 
 // TestBrowserCheckPinSmooth: pinning a step (◎) moves the graph to its path

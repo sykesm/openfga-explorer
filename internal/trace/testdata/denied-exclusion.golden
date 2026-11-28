@@ -1,5 +1,6 @@
 decision: denied (walker denied)
 Denied: user:mallory does not have can_view on document:doc-0004 — they are excluded by “but not blocked from org” because user:mallory has blocked on organization:acme.
+lead: They are excluded by “but not blocked from org” because user:mallory has blocked on organization:acme.
   1. user:mallory has blocked on organization:acme
        tuple  organization:acme#blocked@user:mallory  (organization#blocked via user)
   2. so user:mallory has “blocked from org” on document:doc-0004, through blocked on its org organization:acme

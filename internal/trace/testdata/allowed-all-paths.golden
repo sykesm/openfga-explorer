@@ -1,5 +1,6 @@
 decision: allowed (walker allowed)
 Allowed: user:sales-007 has viewer on document:roadmap through group:sales → group:team-150 → document:roadmap.
+lead: Granted through group:sales → group:team-150.
   1. user:sales-007 has member on group:sales
        tuple  group:sales#member@user:sales-007  (group#member via user)
   2. so user:sales-007 has member on group:team-150, granted to group:sales#member

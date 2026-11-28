@@ -12,7 +12,13 @@ import (
 // Explanation is a plain-language account of a decision: one headline
 // sentence plus the steps behind it.
 type Explanation struct {
+	// Headline states the decision and why, in one line ("Allowed: user has
+	// relation on object — …"), for text reports.
 	Headline string
+	// Lead is why in one sentence, without restating the question or the
+	// decision (a page shows those already): what was needed and held,
+	// the objects access came through, or the reason it was denied.
+	Lead string
 	// Steps run from the user up to the object for allowed decisions, each
 	// saying what it establishes for the user; for denied decisions they are
 	// the reasons, from what the object requires down to what is missing.
@@ -186,10 +192,17 @@ func (t *Trace) Explanation(name func(string) string) Explanation {
 		case x.requires != "":
 			// An "and" is involved: name what was required rather than one chain.
 			e.Headline = fmt.Sprintf("Allowed: %s — %s.", subject, x.requires)
+			e.Lead = x.needLead(name(t.Request.User))
 		case len(hops) > 1 || (len(hops) == 1 && hops[0] != name(t.Request.Object)):
 			e.Headline = fmt.Sprintf("Allowed: %s through %s.", subject, strings.Join(hops, " → "))
+			// The objects on the way (the one asked about is the question).
+			if hops[len(hops)-1] == name(t.Request.Object) {
+				hops = hops[:len(hops)-1]
+			}
+			e.Lead = fmt.Sprintf("Granted through %s.", strings.Join(hops, " → "))
 		case len(steps) > 0:
 			e.Headline = fmt.Sprintf("Allowed: %s because %s.", subject, steps[0])
+			e.Lead = fmt.Sprintf("Because %s.", steps[0])
 		default:
 			e.Headline = fmt.Sprintf("Allowed: %s.", subject)
 		}
@@ -203,20 +216,68 @@ func (t *Trace) Explanation(name func(string) string) Explanation {
 		}
 		return Explanation{
 			Headline: fmt.Sprintf("Denied: %s does not have %s on %s — %s.", name(t.Request.User), t.Request.Relation, name(t.Request.Object), why),
+			Lead:     sentence(why),
 			Steps:    steps,
 		}
 	default:
-		return Explanation{Headline: fmt.Sprintf("Undecided: the walk could not settle whether %s within its limits.", subject)}
+		return Explanation{
+			Headline: fmt.Sprintf("Undecided: the walk could not settle whether %s within its limits.", subject),
+			Lead:     "The walk could not settle this within its limits; the text trace shows what it evaluated.",
+		}
 	}
+}
+
+// needLead is the lead for a decision an intersection settled: what it
+// needs, that the user has it, and the exclusions that did not apply, e.g.
+// "can_view needs both viewer and “member from org”. user:anne has both,
+// and “but not blocked from org” does not apply."
+func (x *explainer) needLead(user string) string {
+	each, them := "both", "both"
+	if len(x.needs) > 2 {
+		each, them = "all of", "all of them"
+	}
+	s := fmt.Sprintf("%s needs %s %s. %s has %s", x.needRel, each, joinAnd(x.needs), user, them)
+	if len(x.cleared) > 0 {
+		verb := "does"
+		if len(x.cleared) > 1 {
+			verb = "do"
+		}
+		s += fmt.Sprintf(", and %s %s not apply", joinAnd(x.cleared), verb)
+	}
+	return s + "."
+}
+
+// joinAnd lists words as prose: "a", "a and b", "a, b and c".
+func joinAnd(w []string) string {
+	if len(w) < 3 {
+		return strings.Join(w, " and ")
+	}
+	return strings.Join(w[:len(w)-1], ", ") + " and " + w[len(w)-1]
+}
+
+// sentence makes a reason clause a sentence: a leading English word is
+// capitalized (a relation or object name never is), and it ends with a
+// period.
+func sentence(clause string) string {
+	first, rest, _ := strings.Cut(clause, " ")
+	switch first {
+	case "they", "none", "there", "no", "every", "the", "it":
+		clause = strings.ToUpper(first[:1]) + first[1:] + " " + rest
+	}
+	return strings.TrimSuffix(clause, ".") + "."
 }
 
 type explainer struct {
 	name     func(string) string
 	user     string
-	requires string   // set when an intersection is part of the granting path
-	cleared  []string // exclusions checked on the granting path that did not apply
-	path     []string // objects along the granting path, user side first
-	details  []WhyStep
+	requires string // set when an intersection is part of the granting path
+	// needRel and needs are that intersection's relation and its branches
+	// (quoted), for the lead sentence.
+	needRel string
+	needs   []string
+	cleared []string // exclusions checked on the granting path that did not apply
+	path    []string // objects along the granting path, user side first
+	details []WhyStep
 	// last is the ID of the last step that established each node, so a
 	// later step resting on a node already explained can still cite it.
 	last map[int]int
@@ -325,6 +386,7 @@ func (x *explainer) grantNode(n *Node, seen map[int]bool, part bool) []WhyStep {
 		}
 		if x.requires == "" {
 			x.requires = fmt.Sprintf("%s on %s requires %s, and each holds", n.Relation, x.name(n.Object), all)
+			x.needRel, x.needs = n.Relation, parts
 		}
 	case KindExclusion:
 		for _, l := range n.Children {
@@ -457,15 +519,22 @@ func (x *explainer) why(n *Node, depth int, seen map[int]bool) string {
 	case KindIntersection:
 		var req, missing []string
 		for _, l := range n.Children {
-			req = append(req, x.describeBranch(l))
+			req = append(req, quoted(x.describeBranch(l)))
 			if l.Outcome == Denied {
-				missing = append(missing, x.describeBranch(l))
+				missing = append(missing, quoted(x.describeBranch(l)))
 				if depth < 3 {
 					x.details = append(x.details, x.reason(on(n, x.describeBranch(l)), "%s: %s", x.describeBranch(l), x.why(l.Node, depth+1, seen)).at([]string{NodeID(n.ID), NodeID(l.Node.ID)}))
 				}
 			}
 		}
-		return fmt.Sprintf("%s requires %s, and %s does not hold", n.Relation, strings.Join(req, " and "), strings.Join(missing, ", "))
+		each, verb := "both", "does"
+		if len(req) > 2 {
+			each = "all of"
+		}
+		if len(missing) > 1 {
+			verb = "do"
+		}
+		return fmt.Sprintf("%s needs %s %s, and %s %s not hold", n.Relation, each, joinAnd(req), joinAnd(missing), verb)
 	}
 	switch n.Kind {
 	case KindDirect:
