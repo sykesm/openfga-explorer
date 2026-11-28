@@ -122,12 +122,13 @@ Explain a check from the terminal:
 
 ## Using it
 
-- **Plain-language answers.** Every check result starts with a sentence, e.g.
-  *"user:sales-007 has viewer on document:roadmap through group:sales →
-  group:team-150"* or *"excluded by “but not blocked from org” because
-  user:mallory has blocked on organization:acme"*, with the step-by-step facts
-  behind it. **Copy** puts the sentence, facts, text trace and permalink on the
-  clipboard as Markdown; **PNG** saves the graph.
+- **Plain-language answers.** A check result is one line (the answer, its
+  cost, a permalink), and the **Why** tab opens with a sentence saying why,
+  e.g. *"Granted through group:sales → group:team-150."* or *"They are
+  excluded by “but not blocked from org” because user:mallory has blocked on
+  organization:acme."*, followed by the step-by-step facts behind it. The
+  replay bar's **More ▾** menu has **Copy as Markdown** (the sentence, steps,
+  text trace and permalink, for tickets) and **Save graph as PNG**.
 - **Large models.** Above 12 types, the Explore panel offers a search (by
   type name or relation, e.g. “can_approve”) with results as you type, your
   recent types (each removable, or *Clear all*), and the most connected types
@@ -172,11 +173,14 @@ Explain a check from the terminal:
   edges are dashed, so nothing depends on color alone. Zoomed out, nodes show
   short labels.
 - **Layout.** After a run the check form collapses to one line (**Edit** or
-  `E` reopens it). Beside the graph, a resizable side panel shows the selected
-  node's details (what it means, the server's verdict, links to trace or
-  explore it) above two tabs: **Text trace** and **Who else?** (other holders,
-  each one click from its own trace). `T` or **Panel** collapses it so the graph
-  takes the full width; on phones it is a bottom sheet. The explore side panel
+  `E` reopens it). A resizable reading pane sits beside the graph, with three
+  tabs: **Why** (the steps), **Text trace** (every path the walk evaluated)
+  and **Who else?** (other holders, each one click from its own trace). Each
+  step's ◎ shows it in the graph, and tapping a node finds the step that
+  covers it. Selecting a node opens a card over the graph with its details
+  (what it means, the server's verdict, links to trace or explore it). `T`
+  or **‹** hides the pane so the graph takes the full width; on phones an
+  **Explanation / Graph** switch shows one at a time. The explore side panel
   is resizable and collapsible the same way (`T` or **Panel**; it reopens when
   you open a type or instance from the graph), and instance details are split
   into Edges / Derived / Incoming tabs (Incoming loads when opened).
@@ -220,8 +224,8 @@ Explain a check from the terminal:
   parameters (e.g. `current_time`, `user_ip`) once for checks and for
   "who has it?" lists in both views.
 - **Keyboard.** `/` search · `Space` play/pause · `←` `→` step · `F` fit ·
-  `T` side panel · `E` edit · `?` help. In the text trace, `↑` `↓` move and `Enter`
-  shows a node's details.
+  `T` reading pane (side panel in Explore) · `E` edit · `?` help. In the text
+  trace, `↑` `↓` move and `Enter` shows a node's details.
 - Light and dark themes follow the OS; the palette (Okabe–Ito hues) is
   checked against WCAG AA by `internal/web/contrast_test.go`, and what the
   graph actually draws (including de-emphasized, skipped and dimmed parts) by
@@ -257,9 +261,10 @@ then checked with a real server `Check` (in parallel, counted separately), so:
 Click any node and choose **Trace from here** to drill into it with a fresh
 budget.
 
-Under the verdict, **Why** lists the decision as steps. An allowed decision
-reads from the user up to the object, each step saying what it establishes
-("so anne has viewer on folder:eng, through viewer on its parent …"); a denial
+The **Why** tab states the decision in one sentence, then lists it as
+steps. An allowed decision reads from the user up to the object, each step
+saying what it establishes ("so anne has viewer on folder:eng, through
+viewer on its parent …"); a denial
 reads from what the object requires down to what is missing. Under each step
 are the tuples it rests on, written `object#relation@user`, and the model rule
 that carries it, with the part of the relation's definition that applied set
@@ -350,17 +355,22 @@ See [`explorer.example.yaml`](explorer.example.yaml). Highlights:
 ```
 cmd/fgaexplorer     serve + trace commands
 internal/fga        OpenFGA HTTP client (official protobuf types)
-internal/schema     model analysis: relation kinds, rewrite rendering, type graph
-internal/trace      check walker, text rendering, Cytoscape export
+internal/schema     model analysis: kinds, reachability, routes, modules, checks, diff
+internal/trace      check walker, explanations, text and graph rendering
+internal/scenario   `fga model test` documents, sandbox runs, capture, masking
 internal/cond       CEL condition evaluation (incl. OpenFGA's ipaddress type)
 internal/datastore  optional read-only Postgres connection (shared)
 internal/search     instance prefix search
 internal/tuples     edge sources: OpenFGA API, datastore
 internal/ids        per-type ID normalization and display
+internal/config     YAML + environment configuration
 internal/web        handlers, templates, static assets (htmx, Cytoscape, dagre vendored)
-  static/js         browser modules (ES modules, no build step): core, ui (tabs,
-                    dialogs, resizers, errors), shortcuts, pickers, typematch,
-                    typefinder, explore, checkform, context, trace, main
+  static/js         browser modules (ES modules, no build step):
+                      main, core, ui (tabs, dialogs, resizers, errors), shortcuts, palette
+                      pickers, combobox, typematch, typefinder, context
+                      explore, exploregraphs, schemagraph, instancegraph, edgelist
+                      checkform, trace, tracegraph, traceplayer
+                      scenarios, changes
   jstest            JS unit tests (node:test)
 internal/fgatest    in-process OpenFGA (memory datastore) for tests
 deploy/             docker compose + sample store
