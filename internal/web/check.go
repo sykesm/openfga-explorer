@@ -224,6 +224,10 @@ func (r *runState) update(p trace.Progress) {
 // opens for it (by a random run ID). Either may arrive first. Entries are
 // removed a minute after their run finishes (so a late stream still sees
 // "done"), or when a stream whose run never started goes away.
+//
+// The registry is per replica: a stream that reaches another replica than
+// its run sees no progress (and no "done"; the browser closes it when the
+// result arrives). Only the spinner's text is lost, never the result.
 type progressRegistry struct {
 	mu   sync.Mutex
 	runs map[string]*runState
@@ -438,7 +442,7 @@ func (s *Server) parseCheckRun(form url.Values, store, model string) (checkRun, 
 		run.req.Consistency = openfgav1.ConsistencyPreference_HIGHER_CONSISTENCY
 	}
 
-	run.opt = s.cfg.Trace.Options()
+	run.opt = s.walkOptions()
 	limit := func(field string, dst *int, most int) {
 		if n, err := strconv.Atoi(form.Get(field)); err == nil && n > 0 {
 			*dst = min(n, most)
@@ -625,4 +629,11 @@ func (s *Server) handleRelationOptions(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	v.Data = relOptions(v.Model, q.Get("object_type"), q.Get("user_type"), q.Get("relation"))
 	s.render(w, "relation-options", v)
+}
+
+// walkOptions are the walk options within the configured limits; every walk
+// the server runs starts from them.
+func (s *Server) walkOptions() trace.Options {
+	t := s.cfg.Trace
+	return trace.Limits{MaxCalls: t.MaxCalls, MaxFanout: t.MaxFanout, ProbeLimit: t.ProbeLimit, Timeout: t.Timeout}.Options()
 }

@@ -206,7 +206,7 @@ func (s *Server) handleScenarioCapture(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer release()
-	opt := s.cfg.Trace.Options()
+	opt := s.walkOptions()
 	opt.Verify = trace.VerifyRoot
 	tr, err := trace.Walk(r.Context(), s.walkAPI, me.m, me.ev, req, opt)
 	if err != nil {

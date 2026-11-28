@@ -31,7 +31,7 @@ func TestParseCheckRun(t *testing.T) {
 	if run.req.Consistency != openfgav1.ConsistencyPreference_HIGHER_CONSISTENCY || run.opt.Verify != trace.VerifyRoot {
 		t.Errorf("consistency %v, verify %v", run.req.Consistency, run.opt.Verify)
 	}
-	def := cfg.Trace.Options()
+	def := s.walkOptions()
 	if run.opt.MaxCalls != config.MaxTraceCalls || run.opt.MaxFanout != 7 || run.opt.ProbeLimit != def.ProbeLimit {
 		t.Errorf("limits: calls %d, fanout %d, probes %d (default %d)", run.opt.MaxCalls, run.opt.MaxFanout, run.opt.ProbeLimit, def.ProbeLimit)
 	}

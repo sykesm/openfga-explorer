@@ -25,6 +25,9 @@ and for explaining check decisions. Go + htmx, server-rendered.
   (drafts live in the browser; scenario runs start and discard an in-memory
   engine per request), so replicas scale horizontally. Rate limits and caches
   may live per replica only when losing them costs time, never correctness.
+  The check's live progress is one: its stream finds the walk by run ID on
+  the replica that serves it, so without session affinity the spinner may
+  show no progress, and the result is the same.
 - **Built for large stores and models.** Every query is bounded (budgets,
   timeouts, page sizes, sampling) and paginated where results can be large.
   Never load or draw "everything" by default; say when results are partial.

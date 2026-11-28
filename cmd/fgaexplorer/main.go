@@ -197,7 +197,8 @@ func runTrace(args []string, out io.Writer) error {
 	if req.Context, err = trace.ParseContext(*ctxJSON); err != nil {
 		return fmt.Errorf("--context: %w", err)
 	}
-	opt := cfg.Trace.Options()
+	t := cfg.Trace
+	opt := trace.Limits{MaxCalls: t.MaxCalls, MaxFanout: t.MaxFanout, ProbeLimit: t.ProbeLimit, Timeout: t.Timeout}.Options()
 	if *maxCalls > 0 {
 		opt.MaxCalls = *maxCalls
 	}

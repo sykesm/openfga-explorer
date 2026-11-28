@@ -282,6 +282,32 @@ func DefaultOptions() Options {
 	}
 }
 
+// Limits are the bounds a deployment sets on every walk (config's trace
+// section); zero keeps the default.
+type Limits struct {
+	MaxCalls, MaxFanout, ProbeLimit int
+	Timeout                         time.Duration
+}
+
+// Options are the default walk options within these limits; every walk
+// (check page, scenario capture, CLI) starts from them.
+func (l Limits) Options() Options {
+	opt := DefaultOptions()
+	if l.MaxCalls > 0 {
+		opt.MaxCalls = l.MaxCalls
+	}
+	if l.MaxFanout > 0 {
+		opt.MaxFanout = l.MaxFanout
+	}
+	if l.ProbeLimit > 0 {
+		opt.ProbeLimit = l.ProbeLimit
+	}
+	if l.Timeout > 0 {
+		opt.Timeout = l.Timeout
+	}
+	return opt
+}
+
 // Trace is the explained result of a check.
 type Trace struct {
 	Request     Request
