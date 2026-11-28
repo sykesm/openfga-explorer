@@ -33,8 +33,9 @@ func TestPaletteContrast(t *testing.T) {
 					t.Errorf("%s theme: --%s %s on --%s %s has contrast %.2f, want ≥ 4.5", theme, tok, vars[tok], bg, vars[bg], c)
 				}
 			}
-			// Lines (the nested reading's guide lines) need 3:1 (WCAG 1.4.11).
-			for _, tok := range []string{"band1", "band2", "band3", "band4", "band5"} {
+			// Lines and outlines (the nested reading's guide lines, the graphs'
+			// type colors) need 3:1 (WCAG 1.4.11).
+			for _, tok := range []string{"band1", "band2", "band3", "band4", "band5", "cat1", "cat2", "cat3", "cat4", "cat5", "cat6", "cat7", "cat8"} {
 				if vars[tok] == "" {
 					t.Errorf("%s theme: --%s is missing", theme, tok)
 				} else if c := contrast(vars[tok], vars[bg]); c < 3 {

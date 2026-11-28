@@ -84,6 +84,8 @@ function collapseForm(on) {
   const summary = $('#check-result .verdict')?.dataset.summary;
   if (on && !summary) return;
   f.classList.toggle('collapsed', on);
+  const box = $('.qsummary', f);
+  if (box) box.hidden = !on;
   const text = $('.qsummary .qs-text', f);
   if (summary && text) text.textContent = summary;
 }

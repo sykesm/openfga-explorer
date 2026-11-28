@@ -98,15 +98,19 @@ export function pal() {
   };
 }
 
-// Types get colors from a fixed categorical palette, in model order, that
-// avoids the green/vermillion used for allowed/denied.
-const TYPE_COLORS = {
-  light: ['#3b6ea5', '#a1662f', '#7b4fa3', '#2f7f86', '#9a7d0a', '#6b6f75', '#b04e8a', '#4f5bd5'],
-  dark: ['#7aa7d9', '#e0a466', '#b393dd', '#6cc3c9', '#e3c45a', '#a8adb4', '#e48cc0', '#949cf2'],
+// Types get colors from a fixed categorical palette (--cat1 … --cat8 in
+// app.css, per theme), in model order, that avoids the green/vermillion used
+// for allowed/denied.
+const CATEGORIES = 8;
+/** @type {Record<string, string[]>} the palette, read once per theme */
+const categories = {};
+const palette = () => {
+  const theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return (categories[theme] ??= Array.from({ length: CATEGORIES }, (_, i) => color(`--cat${i + 1}`)));
 };
 /** The i-th categorical color for the current theme. @param {number} i */
 export function categoricalColor(i) {
-  const p = TYPE_COLORS[matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'];
+  const p = palette();
   return p[((i % p.length) + p.length) % p.length];
 }
 
@@ -115,11 +119,9 @@ let typeOrder = null;
 /** @param {string} t */
 export function typeColor(t) {
   typeOrder ??= (document.body.dataset.types || '').split(',').filter(Boolean);
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-  const p = TYPE_COLORS[dark ? 'dark' : 'light'];
   let i = typeOrder.indexOf(t);
   if (i < 0) { i = 0; for (const c of String(t || '')) i = (i * 31 + c.charCodeAt(0)) >>> 0; }
-  return p[i % p.length];
+  return categoricalColor(i);
 }
 
 /** @type {CanvasRenderingContext2D | null} */
