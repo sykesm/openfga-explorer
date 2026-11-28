@@ -583,8 +583,9 @@ function renderTrace(t, { replay = true, restore = false } = {}) {
   cy.on('zoom', farZoom);
   farZoom();
   const flow = new PathFlow(cy, tree);
-  cy.on('scrollzoom pinchzoom dragpan', () => { flow.userView = true; });
   const player = new Player(cy, data.steps, tree, flow, t);
+  // The person moves the graph: the view is theirs (not reframed, not followed).
+  cy.on('scrollzoom pinchzoom dragpan', () => { flow.userView = true; player.heldView = true; });
   const view = { cy, player, tree, folds: data.folds || [], sig };
   t.view = view;
 

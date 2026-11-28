@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 	"testing"
@@ -1342,4 +1343,47 @@ func TestBrowserCheckObjectChips(t *testing.T) {
 		t.Errorf("chips re-laid out while zoomed out: %q, want visible", got)
 	}
 	b.checkClean("object chips")
+}
+
+// TestBrowserCheckReplayFollows: while the walk replays, the graph pans to
+// keep the node being evaluated in view, without changing the zoom; once
+// the person drags the graph, the replay leaves the view to them.
+func TestBrowserCheckReplayFollows(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.run(emulation.SetDeviceMetricsOverride(1280, 720, 1, false)) // a long path: not all in view
+	b.run(emulation.SetEmulatedMedia().WithFeatures([]*emulation.MediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}))
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
+		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
+	b.waitFor("graph", `document.querySelector('#trace-canvas')?._cyreg?.cy?.nodes().length > 0`)
+	b.settled()
+	const cy = `document.querySelector('#trace-canvas')._cyreg.cy`
+	// Slowest speed, then replay from the start.
+	b.run(chromedp.Evaluate(`(() => { const s = document.querySelector('.player [data-act="speed"]'); s.value = 1; s.dispatchEvent(new Event('input'));
+		document.querySelector('.player [data-act="final"]').click(); document.querySelector('.player [data-act="play"]').click(); })()`, nil))
+	zoom := eval[float64](b, cy+`.zoom()`)
+	// In view: the node being evaluated is inside the visible graph.
+	const inView = `(() => { const c = ` + cy + `, n = c.nodes('.visiting'); if (!n.length) return true; const e = c.extent(), p = n.position();
+		return p.x >= e.x1 && p.x <= e.x2 && p.y >= e.y1 && p.y <= e.y2; })()`
+	out := 0
+	for range 8 {
+		b.run(chromedp.Sleep(500 * time.Millisecond))
+		if !eval[bool](b, inView) {
+			out++
+		}
+		if z := eval[float64](b, cy+`.zoom()`); math.Abs(z-zoom) > 1e-9 {
+			t.Fatalf("the replay changed the zoom from %v to %v", zoom, z)
+		}
+	}
+	if out > 1 { // at most one sample may catch a pan mid-way
+		t.Errorf("the node being evaluated was out of view in %d of 8 samples", out)
+	}
+	// The person drags the graph: from then on the replay leaves the view alone.
+	b.run(chromedp.Evaluate(`void `+cy+`.panBy({ x: 400, y: -2000 }).emit('dragpan')`, nil))
+	pan := eval[string](b, `JSON.stringify(`+cy+`.pan())`)
+	b.run(chromedp.Sleep(1500 * time.Millisecond))
+	if got := eval[string](b, `JSON.stringify(`+cy+`.pan())`); got != pan {
+		t.Errorf("after the person moved the graph, the replay moved it (%s → %s)", pan, got)
+	}
+	b.checkClean("replay follows")
 }

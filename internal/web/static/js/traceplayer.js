@@ -128,6 +128,9 @@ export class Player {
     this.cur = [];
     /** When the status line was last rewritten (it is a live region: not every tick). */
     this.said = 0;
+    /** The node last brought into view (follow), and whether the person moved the graph during this replay. */
+    this.followed = null;
+    this.heldView = false;
   }
   reset() {
     this.pause();
@@ -242,12 +245,22 @@ export class Player {
     return true;
   }
   /** Keeps the current node (and its text trace line) in view while stepping. */
+  /**
+   * Keeps the current node (and its text trace line) in view: when the node
+   * is near or past the edge of the graph, the graph pans to center it. The
+   * zoom never changes.
+   */
   follow() {
     const n = this.visiting[0];
     if (n && !n.removed()) {
+      this.followed = n;
       const e = this.cy.extent();
-      const p = n.position();
-      if (p.x < e.x1 || p.x > e.x2 || p.y < e.y1 || p.y > e.y2) this.cy.animate({ center: { eles: n }, duration: reducedMotion() ? 0 : 200 });
+      const bb = n.boundingBox();
+      const m = 24 / this.cy.zoom(); // a margin, in graph units
+      if (bb.x1 < e.x1 + m || bb.x2 > e.x2 - m || bb.y1 < e.y1 + m || bb.y2 > e.y2 - m) {
+        this.cy.stop();
+        this.cy.animate({ center: { eles: n }, duration: reducedMotion() ? 0 : Math.min(200, this.delay() * 0.8) });
+      }
     }
     $('.tl.cur', this.tree)?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
   }
@@ -281,6 +294,8 @@ export class Player {
   play() {
     if (this.timer) { this.pause(); return; }
     if (this.i === 0 || this.i >= this.steps.length) this.reset();
+    // Follows the walk until the person moves the graph themselves (trace.js).
+    this.heldView = false;
     let due = performance.now() + 120;
     const tick = (/** @type {number} */ now) => {
       this.timer = null;
@@ -295,6 +310,8 @@ export class Player {
           this.cy.endBatch();
         }
       }
+      // Keep the node being evaluated in view, unless the person has taken the view.
+      if (!this.heldView && this.visiting[0] && this.visiting[0] !== this.followed) this.follow();
       // The edge being walked: its dashes move toward the node (not with reduced motion).
       if (this.walking.length && !reducedMotion()) this.walking.style('line-dash-offset', -(now / 25) % 1000);
       this.timer = requestAnimationFrame(tick);
