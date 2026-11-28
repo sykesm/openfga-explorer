@@ -23,7 +23,7 @@ func TestPaletteContrast(t *testing.T) {
 	textTokens := []string{"fg", "muted", "accent", "allowed", "denied", "unknown", "error", "skipped", "mismatch", "probe", "ttu", "direct", "derived", "hybrid"}
 	for i, theme := range []string{"light", "dark"} {
 		vars := map[string]string{}
-		for _, m := range regexp.MustCompile(`--([a-z0-9]+):\s*(#[0-9a-fA-F]{6})`).FindAllSubmatch(blocks[i][1], -1) {
+		for _, m := range regexp.MustCompile(`--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})`).FindAllSubmatch(blocks[i][1], -1) {
 			vars[string(m[1])] = string(m[2])
 		}
 		for _, bg := range []string{"bg", "panel"} {
@@ -43,11 +43,12 @@ func TestPaletteContrast(t *testing.T) {
 				}
 			}
 		}
-		// The open instance in Explore's graph is filled with its type's
-		// color and labeled in --panel (instancegraph.js, node.current).
-		for _, tok := range []string{"cat1", "cat2", "cat3", "cat4", "cat5", "cat6", "cat7", "cat8"} {
-			if c := contrast(vars["panel"], vars[tok]); c < 4.5 {
-				t.Errorf("%s theme: --panel %s on --%s %s has contrast %.2f, want ≥ 4.5", theme, vars["panel"], tok, vars[tok], c)
+		// Text on a filled color is --on-fill: primary buttons and selected
+		// chips on --accent, the graphs' subject and selected nodes on the
+		// accent or a type color.
+		for _, tok := range []string{"accent", "cat1", "cat2", "cat3", "cat4", "cat5", "cat6", "cat7", "cat8"} {
+			if c := contrast(vars["on-fill"], vars[tok]); c < 4.5 {
+				t.Errorf("%s theme: --on-fill %s on --%s %s has contrast %.2f, want ≥ 4.5", theme, vars["on-fill"], tok, vars[tok], c)
 			}
 		}
 		t.Logf("%s theme: lowest outcome contrast on panel = %.2f", theme, minContrast(vars, []string{"allowed", "denied", "unknown", "accent"}, "panel"))

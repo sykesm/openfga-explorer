@@ -81,7 +81,7 @@ function schemaStyle(p) {
     // The second hop recedes without losing legibility (no opacity on labels).
     { selector: 'node.faded', style: { 'border-opacity': 0.4, color: p.muted, 'font-weight': 400 } },
     { selector: 'edge.faded', style: { label: '', 'line-color': p.skipped, 'target-arrow-color': p.skipped, width: 1, 'line-style': 'dotted' } },
-    { selector: 'node.sel', style: { 'border-width': 4, 'background-color': (/** @type {any} */ e) => nodeColor(e), color: '#fff' } },
+    { selector: 'node.sel', style: { 'border-width': 4, 'background-color': (/** @type {any} */ e) => nodeColor(e), color: p.onFill } },
   ];
 }
 

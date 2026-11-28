@@ -32,8 +32,8 @@ function instStyle(p) {
     // Expanded: opened in the panel (focus) or expanded in place.
     { selector: 'node[?focus], node.expanded', style: { 'border-width': 3, 'border-style': 'solid' } },
     { selector: 'node.fresh', style: { 'border-color': p.accent } },
-    // The open instance: filled with its type's color, labeled in the panel color (light on the light theme's dark type colors, and the other way round; contrast_test.go checks them).
-    { selector: 'node.current', style: { 'background-color': (/** @type {any} */ e) => typeColor(e.data('type')), color: p.panel } },
+    // The open instance: filled with its type's color and labeled in --on-fill (contrast_test.go checks every type color).
+    { selector: 'node.current', style: { 'background-color': (/** @type {any} */ e) => typeColor(e.data('type')), color: p.onFill } },
     { selector: 'node[kind = "count"]', style: {
       shape: 'round-tag', 'border-style': 'dashed', 'border-color': p.muted, color: p.muted, 'font-style': 'italic',
     } },

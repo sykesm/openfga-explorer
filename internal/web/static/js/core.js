@@ -94,7 +94,7 @@ export function pal() {
     fg: color('--fg'), muted: color('--muted'), bg: color('--bg'), panel: color('--panel'), line: color('--line'),
     accent: color('--accent'), allowed: color('--allowed'), denied: color('--denied'), unknown: color('--unknown'),
     error: color('--error'), skipped: color('--skipped'), mismatch: color('--mismatch'), probe: color('--probe'),
-    ttu: color('--ttu'),
+    ttu: color('--ttu'), onFill: color('--on-fill'),
   };
 }
 

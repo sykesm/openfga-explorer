@@ -40,7 +40,7 @@ export function traceStyle(p) {
     { selector: 'node.union, node.intersection, node.exclusion', style: { shape: 'ellipse', 'font-size': 12, width: 64, height: 34 } },
     { selector: 'node.direct', style: { shape: 'tag', 'font-size': 10 } },
     { selector: 'node.ttu', style: { shape: 'cut-rectangle', 'font-size': 10 } },
-    { selector: 'node.subject', style: { shape: 'round-diamond', 'background-color': p.accent, color: '#fff', 'font-weight': 700, height: 44, width: (/** @type {any} */ e) => labelWidth(e.data('label')) + 30 } },
+    { selector: 'node.subject', style: { shape: 'round-diamond', 'background-color': p.accent, color: p.onFill, 'font-weight': 700, height: 44, width: (/** @type {any} */ e) => labelWidth(e.data('label')) + 30 } },
     { selector: 'node.blocked', style: { shape: 'octagon' } },
     { selector: 'node.cycle', style: { 'border-style': 'double', 'border-width': 4 } },
     { selector: 'node.more', style: { 'border-style': 'dashed', color: p.muted, 'font-style': 'italic', 'font-size': 10 } },

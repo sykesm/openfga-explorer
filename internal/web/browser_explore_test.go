@@ -913,22 +913,47 @@ func TestBrowserTypeComboEnter(t *testing.T) {
 	b.checkClean("type combo enter")
 }
 
-// TestBrowserInstanceGraphContrast: the open instance in the instance graph,
-// filled with its type's color, keeps its label legible (4.5:1) in both
-// themes. White labels once fell to 1.7:1 on the dark theme's light colors.
-func TestBrowserInstanceGraphContrast(t *testing.T) {
-	x := newTestExplorer(t)
-	b := newBrowser(t, x)
-	const measure = `(() => {
-  const n = document.querySelector('#instance-canvas')._cyreg.cy.nodes('.current')[0];
+// fillContrastJS returns the contrast of a label on its fill: a graph node
+// (canvas + Cytoscape selector) or a page element (CSS selector alone).
+func fillContrastJS(canvas, sel string) string {
+	return fmt.Sprintf(`((canvas, sel) => {
   const ctx = document.createElement('canvas').getContext('2d');
   const rgb = (c) => { ctx.fillStyle = '#000'; ctx.fillStyle = c; const v = ctx.fillStyle;
     return v.startsWith('#') ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : v.match(/[\d.]+/g).slice(0, 3).map(Number); };
   const lum = (c) => { const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const l = [lum(rgb(n.style('color'))), lum(rgb(n.style('background-color')))].sort((a, b) => b - a);
+  let fg, bg;
+  if (canvas) {
+    const n = document.querySelector(canvas)?._cyreg?.cy?.nodes(sel)[0];
+    if (!n) return 0;
+    fg = n.style('color'); bg = n.style('background-color');
+  } else {
+    const el = document.querySelector(sel);
+    if (!el) return 0;
+    const s = getComputedStyle(el); fg = s.color; bg = s.backgroundColor;
+  }
+  const l = [lum(rgb(fg)), lum(rgb(bg))].sort((a, b) => b - a);
   return (l[0] + 0.05) / (l[1] + 0.05);
-})()`
+})(%q, %q)`, canvas, sel)
+}
+
+// TestBrowserFillContrast: labels on a filled color (--on-fill) stay legible
+// (4.5:1) in both themes: the open instance in the instance graph, the
+// selected type in the type graph, the check's subject node, primary
+// buttons, and selected type chips. White labels once fell to 1.7:1 on the
+// dark theme's light colors.
+func TestBrowserFillContrast(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	measure := func(what, canvas, sel string) {
+		b.t.Helper()
+		if canvas != "" {
+			b.waitFor(what, fmt.Sprintf(`document.querySelector(%q)?._cyreg?.cy?.nodes(%q).length > 0`, canvas, sel))
+		}
+		if c := eval[float64](b, fillContrastJS(canvas, sel)); c < 4.5 {
+			b.t.Errorf("%s: label contrast %.2f:1, want at least 4.5:1", what, c)
+		}
+	}
 	for _, scheme := range []string{"light", "dark"} {
 		t.Run(scheme, func(t *testing.T) {
 			b.t = t
@@ -936,11 +961,16 @@ func TestBrowserInstanceGraphContrast(t *testing.T) {
 				{Name: "prefers-color-scheme", Value: scheme}, {Name: "prefers-reduced-motion", Value: "reduce"}}))
 			for _, obj := range []string{"group&id=eng", "document&id=doc-0007", "folder&id=eng"} {
 				b.open("~/explore?type=" + obj)
-				b.waitFor("open instance", `document.querySelector('#instance-canvas')?._cyreg?.cy?.nodes('.current').length > 0`)
-				if c := eval[float64](b, measure); c < 4.5 {
-					t.Errorf("%s: open instance label contrast %.2f:1, want at least 4.5:1", obj, c)
-				}
+				measure(obj+" open instance", "#instance-canvas", ".current")
 			}
+			b.open("~/explore?type=folder")
+			measure("selected type", "#schema-canvas", ".sel")
+			b.waitFor("type chip", `!!document.querySelector('.type-chip[data-type="folder"]')`)
+			b.run(chromedp.Evaluate(`document.querySelector('.type-chip[data-type="folder"]').classList.add('on')`, nil))
+			measure("selected type chip", "", `.type-chip.on`)
+			b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007`)
+			measure("subject node", "#trace-canvas", ".subject")
+			measure("primary button", "", `#explain-btn`)
 			b.checkClean(scheme)
 		})
 	}
