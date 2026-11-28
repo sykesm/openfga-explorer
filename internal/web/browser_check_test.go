@@ -1439,3 +1439,44 @@ func TestBrowserCheckPinSmooth(t *testing.T) {
 	}
 	b.checkClean("pin smooth")
 }
+
+// TestBrowserCheckReplayClearsSelection: the replay takes over the graph.
+// Stepping, playing, or scrubbing closes the selected node's card and lets
+// go of a pinned Why step, so neither covers what the replay shows.
+func TestBrowserCheckReplayClearsSelection(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
+		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
+	b.waitFor("graph", `document.querySelector('#trace-canvas')?._cyreg?.cy?.nodes().length > 0 && document.querySelector('.facts li.step .step-loc')`)
+	b.settled()
+	const cy = `document.querySelector('#trace-canvas')._cyreg.cy`
+	const card = `getComputedStyle(document.querySelector('#node-detail')).display !== 'none'`
+	const state = `[` + card + `, ` + cy + `.nodes(':selected').length, document.querySelectorAll('.facts li.step.pinned').length].join(' ')`
+	b.run(chromedp.Evaluate(`document.querySelector('.player [data-act="final"]').click()`, nil))
+	// A node's card, then Step.
+	b.run(chromedp.Evaluate(`void `+cy+`.nodes('.root').emit('tap')`, nil))
+	if got := eval[string](b, state); got != "true 0 0" && got != "true 1 0" {
+		t.Fatalf("after tapping a node (card, selected, pinned): %q", got)
+	}
+	b.run(chromedp.Click(`.player [data-act="step"]`, chromedp.ByQuery))
+	if got := eval[string](b, state); got != "false 0 0" {
+		t.Errorf("after Step (card, selected, pinned): %q, want the card closed", got)
+	}
+	// A pinned step, then Replay.
+	b.run(chromedp.Evaluate(`document.querySelectorAll('.facts ol.steps[data-reading="up"] > li.step')[2].querySelector('.step-loc').click()`, nil))
+	if got := eval[string](b, state); got != "true 1 1" {
+		t.Fatalf("after pinning a step (card, selected, pinned): %q", got)
+	}
+	b.run(chromedp.Click(`.player [data-act="play"]`, chromedp.ByQuery))
+	if got := eval[string](b, state); got != "false 0 0" {
+		t.Errorf("after Replay (card, selected, pinned): %q, want all cleared", got)
+	}
+	// And the scrubber.
+	b.run(chromedp.Evaluate(`document.querySelector('.player [data-act="play"]').click(); void `+cy+`.nodes('.root').emit('tap')`, nil))
+	b.run(chromedp.Evaluate(`(() => { const s = document.querySelector('.player [data-act="scrub"]'); s.value = 2; s.dispatchEvent(new Event('input')); })()`, nil))
+	if got := eval[string](b, state); got != "false 0 0" {
+		t.Errorf("after scrubbing (card, selected, pinned): %q", got)
+	}
+	b.checkClean("replay clears selection")
+}

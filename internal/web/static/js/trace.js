@@ -80,6 +80,17 @@ function showDetail(t, node) {
 
 const EMPTY_DETAIL = '<p class="nd-empty muted sm">Select a node in the graph or a line of the text trace to see what it means and where to go next.</p>';
 
+/**
+ * The replay (play, step, back, scrub, skip to the end) takes over the
+ * graph: the selected node's card closes and a pinned Why step lets go, so
+ * neither covers or fights what the replay shows.
+ * @param {FgaTrace} t
+ */
+function replayTakesOver(t) {
+  clearDetail(t);
+  t.view?.steps?.tapped(null);
+}
+
 /** Clears the selection and its details. @param {FgaTrace} t */
 function clearDetail(t) {
   const box = $('#node-detail', t);
@@ -547,9 +558,9 @@ class FgaTrace extends HTMLElement {
     this.view = null;
   }
 
-  play() { if (!this.view) return false; this.view.player.play(); return true; }
-  step() { if (!this.view) return false; this.view.player.pause(); this.view.player.step(); return true; }
-  back() { if (!this.view) return false; this.view.player.pause(); this.view.player.back(); return true; }
+  play() { if (!this.view) return false; replayTakesOver(this); this.view.player.play(); return true; }
+  step() { if (!this.view) return false; replayTakesOver(this); this.view.player.pause(); this.view.player.step(); return true; }
+  back() { if (!this.view) return false; replayTakesOver(this); this.view.player.pause(); this.view.player.back(); return true; }
   clearDetail() { clearDetail(this); }
   togglePanel() { if (!$('.trace-views', this)) return false; togglePanel(this); return true; }
   fit() { fitTrace(this); }
@@ -622,13 +633,13 @@ function renderTrace(t, { replay = true, restore = false } = {}) {
   // The scrubber: any step of the walk (dragging pauses the replay).
   const scrub = /** @type {HTMLInputElement | null} */ ($('.player [data-act="scrub"]', t));
   // Read the position first: pausing redraws the bar, scrubber included.
-  scrub?.addEventListener('input', () => { const to = +scrub.value; player.pause(); player.seek(to); });
+  scrub?.addEventListener('input', () => { const to = +scrub.value; replayTakesOver(t); player.pause(); player.seek(to); });
   $('.player', t)?.addEventListener('click', (/** @type {any} */ e) => {
     switch (e.target.closest('[data-act]')?.dataset.act) {
-      case 'play': player.play(); break;
-      case 'step': player.pause(); player.step(); break;
-      case 'back': player.pause(); player.back(); break;
-      case 'final': player.final(); break;
+      case 'play': replayTakesOver(t); player.play(); break;
+      case 'step': replayTakesOver(t); player.pause(); player.step(); break;
+      case 'back': replayTakesOver(t); player.pause(); player.back(); break;
+      case 'final': replayTakesOver(t); player.final(); break;
       case 'fit': fitTrace(t); break;
       case 'copy-md': copyMarkdown(t, e.target.closest('button')); break;
       case 'png': savePNG(t, cy); break;
