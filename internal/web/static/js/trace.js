@@ -8,7 +8,7 @@ import { $, $$, baseOpts, color, esc, fitCapped, pal, reducedMotion, scrollBehav
 import { onEscape, onKey } from './shortcuts.js';
 import { applyFolds, expandFold, frameReadable, READABLE_ZOOM, reveal, traceLayout, traceStyle } from './tracegraph.js';
 import { PathFlow, Player, ViewOwner } from './traceplayer.js';
-import { initResizer, tabsOf } from './ui.js';
+import { tabsOf } from './ui.js';
 
 /**
  * @typedef {import('./tracegraph.js').Fold} Fold
@@ -136,20 +136,11 @@ function savePNG(t, cy) {
 const fitTrace = (t) => { if (t.view) { t.view.owner.person(); fitCapped(t.view.cy, undefined, 24, 1.3); } };
 
 /**
- * Collapses or opens the reading pane (Why, Text trace, Who else?).
+ * The reading pane (Why, Text trace, Who else?) and the graph: the pane
+ * collapses and resizes (<fga-split>).
  * @param {FgaTrace} t
- * @param {boolean} [collapse] collapse (true) or open (false); toggles when omitted
  */
-function togglePanel(t, collapse) {
-  const tv = $('.trace-views', t);
-  if (!tv) return;
-  const was = tv.classList.contains('panel-collapsed');
-  const now = collapse ?? !was;
-  tv.classList.toggle('panel-collapsed', now);
-  for (const b of $$('[data-act="toggle-panel"]', t)) b.setAttribute('aria-expanded', String(!now));
-  store.set('readingCollapsed', now);
-  if (t.view && now !== was) resizeGraph(t.view);
-}
+const splitOf = (t) => /** @type {import('./ui.js').FgaSplit | null} */ ($('fga-split.trace-views:defined', t));
 
 /**
  * Resizes the graph to its box. A view the trace no longer frames keeps its
@@ -171,10 +162,11 @@ function resizeGraph(v) {
 }
 
 /**
- * Where the trace views' sizes (--trace-h, --text-w) are set: the result
- * container, which a re-run keeps while swapping its content, so the new views
- * take the old sizes in their first frame instead of jumping until this script
- * runs. The views themselves when there is no such container.
+ * Where the trace views' sizes (--trace-h; --pane-w, set by <fga-split>)
+ * are set: the result container, which a re-run keeps while swapping its
+ * content, so the new views take the old sizes in their first frame instead
+ * of jumping until this script runs. The views themselves when there is no
+ * such container.
  * @param {HTMLElement} tv
  */
 const sizeHolder = (tv) => /** @type {HTMLElement} */ (tv.closest('#check-result') || tv);
@@ -457,7 +449,7 @@ function restoreView(t, cy, v, phase) {
   if (n?.nonempty() && n.visible()) {
     n.select();
     $$(`.tl[data-node="${CSS.escape(v.sel)}"]`, t).forEach((l) => l.classList.add('sel'));
-    if (!$('.trace-views', t)?.classList.contains('panel-collapsed')) showDetail(t, n);
+    if (!$('.trace-views', t)?.hasAttribute('collapsed')) showDetail(t, n);
   }
 }
 
@@ -472,8 +464,8 @@ function restoreView(t, cy, v, phase) {
  *                        player's closing status
  *   .view-switch         on phones, which of the two shows ([data-view]:
  *                        read, graph); hidden on wider screens
- *   .trace-views         the reading pane and the graph; .splitter resizes
- *                        them
+ *   .trace-views         the reading pane and the graph (<fga-split>: its
+ *                        separator resizes them, toggle-pane collapses)
  *   #inspector           the reading pane, as tabs: Why (#rpanel-why), the
  *                        text trace (#rpanel-trace .tree), Who else?
  *   li.step[data-nodes]  a Why step: data-nodes lists the graph node IDs
@@ -484,7 +476,7 @@ function restoreView(t, cy, v, phase) {
  *   #trace-graph         the graph's bar (walk order, granting tuples,
  *                        notes), .player (replay controls, [data-act]:
  *                        play, back, step, scrub, final, fit, speed,
- *                        autoplay, focus, copy-md, png, toggle-panel),
+ *                        autoplay, focus, copy-md, png),
  *                        .player-status (a
  *                        live region), #trace-canvas (where the graph is
  *                        drawn) and #node-detail (the selected node's card)
@@ -561,7 +553,7 @@ class FgaTrace extends HTMLElement {
   step() { if (!this.view) return false; replayTakesOver(this); this.view.player.pause(); this.view.player.step(); return true; }
   back() { if (!this.view) return false; replayTakesOver(this); this.view.player.pause(); this.view.player.back(); return true; }
   clearDetail() { clearDetail(this); }
-  togglePanel() { if (!$('.trace-views', this)) return false; togglePanel(this); return true; }
+  togglePanel() { const s = splitOf(this); if (!s) return false; s.toggle(); return true; }
   fit() { fitTrace(this); }
 }
 
@@ -666,7 +658,6 @@ function wirePlayer(t, { cy, player }, replay) {
       case 'fit': fitTrace(t); break;
       case 'copy-md': copyMarkdown(t, e.target.closest('button')); break;
       case 'png': savePNG(t, cy); break;
-      case 'toggle-panel': togglePanel(t); break;
       default:
     }
   });
@@ -718,17 +709,11 @@ function wireReading(t, v) {
   });
   initTreeKeys(t);
   v.steps = linkSteps(t);
-  $('.inspector', t)?.addEventListener('click', (/** @type {any} */ e) => {
-    if (e.target.closest('.insp-head [data-act="toggle-panel"]')) togglePanel(t);
+  // The pane collapsed, reopened, or was resized: the graph follows.
+  $('.trace-views', t)?.addEventListener('fgax:pane-resize', (/** @type {any} */ e) => {
+    if (!t.view) return;
+    if (e.detail.toggled) resizeGraph(t.view); else t.view.cy.resize();
   });
-  $('.panel-rail', t)?.addEventListener('click', () => togglePanel(t, false));
-  togglePanel(t, store.get('readingCollapsed', false));
-  const views = /** @type {HTMLElement | null} */ ($('.trace-views', t));
-  const setTextW = (/** @type {number} */ w) => { if (views) sizeHolder(views).style.setProperty('--text-w', `${Math.round(Math.max(w, 260))}px`); return w; };
-  initResizer($('.splitter', views || t), (x) => {
-    const r = (views || t).getBoundingClientRect();
-    return setTextW(Math.min(x - r.left, r.width * 0.7));
-  }, setTextW, 'readingWidth', () => cy.resize());
 }
 
 /**

@@ -118,7 +118,7 @@
   <button type="button" data-act="show-view" data-view="graph" aria-pressed="false">Graph</button>
 </div>
 {{/* Reading pane (left): the ways to read the decision, one at a time. Graph (right). */}}
-<div class="trace-views">
+<fga-split class="trace-views" data-pane="start" data-key="reading" data-min="260" data-size-on="#check-result">
   <aside class="inspector" id="inspector" aria-label="Read the decision">
     <div class="insp-head">
       <fga-tabs class="itabs rtabs" role="tablist" aria-label="Read the decision" data-remember="readTab" data-remember-in="local">
@@ -126,7 +126,7 @@
         <button type="button" role="tab" id="rtab-trace" data-tab="trace" aria-controls="rpanel-trace" aria-selected="false" tabindex="-1" title="Every path the walk evaluated, as a tree">Text trace</button>
         <button type="button" role="tab" id="rtab-others" data-tab="others" aria-controls="rpanel-others" aria-selected="false" tabindex="-1" title="Who else has {{$t.Request.Relation}} on {{display $t.Request.Object}}?">Who else?</button>
       </fga-tabs>
-      <button type="button" class="ghost sm" data-act="toggle-panel" aria-controls="inspector" aria-expanded="true" aria-label="Hide the reading pane" title="Hide the reading pane (T)">‹</button>
+      <button type="button" class="ghost sm" data-act="toggle-pane" aria-controls="inspector" aria-expanded="true" aria-label="Hide the reading pane" title="Hide the reading pane (T)">‹</button>
     </div>
     <section class="rpanel facts" id="rpanel-why" role="tabpanel" aria-labelledby="rtab-why" tabindex="-1">
     {{/* Why, in one sentence (the question and the decision are above). */}}
@@ -154,7 +154,7 @@
           "Mode" "check" "Context" .Context "Contextual" .Contextual "Current" $t.Request.User)}}
     </section>
   </aside>
-  <div class="splitter" role="separator" aria-orientation="vertical" aria-label="resize the reading pane" tabindex="0"></div>
+  <div class="splitter" role="separator" aria-orientation="vertical" aria-label="resize the reading pane" aria-controls="inspector" tabindex="0"></div>
   <section class="trace-graph-wrap" id="trace-graph" aria-label="Evaluation graph" tabindex="-1">
     {{$order := .Order}}
     {{/* How the walk chose branches: changing it re-runs the check and redraws the graph. */}}
@@ -212,14 +212,14 @@
       <section id="node-detail" class="node-detail" aria-live="polite" aria-label="Selected node">
         <p class="nd-empty muted sm">Select a node in the graph or a line of the text trace to see what it means and where to go next.</p>
       </section>
-      <button type="button" class="panel-rail" data-act="toggle-panel" aria-controls="inspector" aria-expanded="true" title="Show the reading pane (T)">Why ›</button>
+      <button type="button" class="panel-rail" data-act="toggle-pane" aria-controls="inspector" aria-expanded="true" title="Show the reading pane (T)">Why ›</button>
     </div>
     <div class="legend">
       <span><i class="nd allowed"></i>grants</span><span><i class="nd denied"></i>fails</span><span><i class="nd unknown"></i>undecided</span><span><i class="nd skipped"></i>not evaluated</span>
       <span><i class="ln blocking"></i>blocking edge</span><span><i class="ln probe"></i>found via ListObjects probe</span><span><i class="nd mismatch"></i>server disagrees</span>
     </div>
   </section>
-</div>
+</fga-split>
 <script type="application/json" id="trace-data">{{json .Graph}}</script>
 <script type="text/plain" id="trace-plain">{{.Text}}</script>
 </fga-trace>

@@ -158,15 +158,15 @@ func TestBrowserExploreSidePanel(t *testing.T) {
 	width := `document.querySelector('#schema-canvas').getBoundingClientRect().width`
 	before := eval[float64](b, width)
 
-	b.run(chromedp.Click(`.canvas-bar [data-act="toggle-side"]`, chromedp.ByQuery))
-	b.waitFor("collapsed", `document.querySelector('.explore-layout').classList.contains('side-collapsed')`)
+	b.run(chromedp.Click(`.canvas-bar [data-act="toggle-pane"]`, chromedp.ByQuery))
+	b.waitFor("collapsed", `document.querySelector('.explore-layout').hasAttribute('collapsed')`)
 	if after := eval[float64](b, width); after <= before {
 		t.Errorf("graph width %.0f → %.0f after collapsing", before, after)
 	}
 	if !eval[bool](b, `getComputedStyle(document.querySelector('#explore-side')).display === 'none' && getComputedStyle(document.querySelector('.canvas-wrap > .panel-rail')).display !== 'none'`) {
 		t.Error("collapsed: side panel hidden and a rail to reopen it")
 	}
-	if eval[string](b, `document.querySelector('.canvas-bar [data-act="toggle-side"]').getAttribute('aria-expanded')`) != "false" {
+	if eval[string](b, `document.querySelector('.canvas-bar [data-act="toggle-pane"]').getAttribute('aria-expanded')`) != "false" {
 		t.Error("toggle aria-expanded should be false when collapsed")
 	}
 
@@ -174,17 +174,17 @@ func TestBrowserExploreSidePanel(t *testing.T) {
 	b.open("~/explore")
 	b.waitFor("type graph", `document.querySelector('#schema-canvas')._cyreg?.cy?.nodes().length > 0`)
 	b.settled()
-	if !eval[bool](b, `document.querySelector('.explore-layout').classList.contains('side-collapsed')`) {
+	if !eval[bool](b, `document.querySelector('.explore-layout').hasAttribute('collapsed')`) {
 		t.Error("side panel reopened on reload")
 	}
 
 	// Choosing a type in the graph reopens it; T toggles it.
 	b.run(chromedp.Evaluate(`void document.querySelector('#schema-canvas')._cyreg.cy.getElementById('group').emit('tap')`, nil))
-	b.waitFor("reopened", `!document.querySelector('.explore-layout').classList.contains('side-collapsed') && document.querySelector('#type-panel [data-selected-type="group"]')`)
+	b.waitFor("reopened", `!document.querySelector('.explore-layout').hasAttribute('collapsed') && document.querySelector('#type-panel [data-selected-type="group"]')`)
 	b.run(chromedp.Evaluate(`document.activeElement.blur()`, nil), chromedp.KeyEvent("t"))
-	b.waitFor("T collapses", `document.querySelector('.explore-layout').classList.contains('side-collapsed')`)
+	b.waitFor("T collapses", `document.querySelector('.explore-layout').hasAttribute('collapsed')`)
 	b.run(chromedp.Click(`.canvas-wrap > .panel-rail`, chromedp.ByQuery))
-	b.waitFor("rail reopens", `!document.querySelector('.explore-layout').classList.contains('side-collapsed')`)
+	b.waitFor("rail reopens", `!document.querySelector('.explore-layout').hasAttribute('collapsed')`)
 	b.checkClean("explore side panel")
 }
 
@@ -594,7 +594,7 @@ func TestBrowserExploreTypeGraphKeepsZoom(t *testing.T) {
 	check("chip", "group")
 	// Collapsing the side panel and reopening it (a node tap does) keeps it too.
 	b.run(chromedp.Evaluate(`document.activeElement.blur()`, nil), chromedp.KeyEvent("t"))
-	b.waitFor("collapsed", `document.querySelector('.explore-layout').classList.contains('side-collapsed')`)
+	b.waitFor("collapsed", `document.querySelector('.explore-layout').hasAttribute('collapsed')`)
 	b.run(chromedp.Evaluate(`void `+cy+`.getElementById('user').emit('tap')`, nil))
 	check("node, reopening the panel", "user")
 	b.checkClean("type graph zoom")

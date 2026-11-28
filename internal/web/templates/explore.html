@@ -1,5 +1,5 @@
 {{define "explore"}}{{template "head" .}}
-<div class="explore-layout" data-large="{{.Data.Large}}" data-expand-max="{{.Data.ExpandMax}}"{{with .Data.Modules}} data-modules="{{range $i, $m := .}}{{if $i}},{{end}}{{$m.Name}}{{end}}"{{end}}>
+<fga-split class="explore-layout" data-pane="end" data-key="side" data-min="320" data-large="{{.Data.Large}}" data-expand-max="{{.Data.ExpandMax}}"{{with .Data.Modules}} data-modules="{{range $i, $m := .}}{{if $i}},{{end}}{{$m.Name}}{{end}}"{{end}}>
   <section class="canvas-wrap">
     <div class="canvas-bar">
       <fga-tabs class="seg" id="graph-tabs" role="tablist" aria-label="Graph">
@@ -15,7 +15,7 @@
       <button type="button" class="ghost" data-act="relayout">Re-layout</button>
       <button type="button" class="ghost" data-act="clear" title="Start the instance graph over: only the instance open in the panel (if any) and its edges">Clear</button>
       <button type="button" class="ghost" data-act="reset-explore" title="Start over: clear the graph, selection, and saved view">Reset</button>
-      <button type="button" class="ghost" data-act="toggle-side" aria-controls="explore-side" aria-expanded="true" title="Show or hide the side panel: types, the selected type and instance (T)">Panel</button>
+      <button type="button" class="ghost" data-act="toggle-pane" aria-controls="explore-side" aria-expanded="true" title="Show or hide the side panel: types, the selected type and instance (T)">Panel</button>
     </div>
     <div class="canvas-stack">
       <p id="schema-note" class="canvas-note" role="status" hidden></p>
@@ -28,7 +28,7 @@
       </div>
       {{end}}
     </div>
-    <button type="button" class="panel-rail" data-act="toggle-side" aria-controls="explore-side" aria-expanded="true" title="Show the side panel (T)">‹ Types &amp; instances</button>
+    <button type="button" class="panel-rail" data-act="toggle-pane" aria-controls="explore-side" aria-expanded="true" title="Show the side panel (T)">‹ Types &amp; instances</button>
     <div class="canvas-stack">
       <p id="instance-note" class="canvas-note" role="status" hidden><span class="note-text"></span> <button type="button" class="linkish sm" data-act="undo" hidden>Undo</button></p>
       <div id="instance-canvas" class="canvas" role="tabpanel" hidden aria-labelledby="tab-instances"></div>
@@ -62,7 +62,7 @@
       <span><i class="nd expanded"></i>expanded / <i class="nd unexpanded"></i>not yet</span>
     </div>
   </section>
-  <div class="side-resizer" role="separator" aria-orientation="vertical" aria-label="resize panel" tabindex="0"></div>
+  <div class="side-resizer" role="separator" aria-orientation="vertical" aria-label="resize panel" aria-controls="explore-side" tabindex="0"></div>
   <aside class="side" id="explore-side" aria-label="Types and instances">
     <div id="explore-types" class="explore-types">
     {{if .Data.Many}}
@@ -121,7 +121,7 @@
     </div>
     <div id="instance-panel" data-initial-type="{{.Data.Type}}" data-initial-id="{{.Data.ID}}" data-initial-relation="{{.Data.Relation}}"></div>
   </aside>
-</div>
+</fga-split>
 {{template "foot" .}}{{end}}
 
 {{define "type-panel"}}{{$b := .Base}}{{with .Data}}

@@ -1,5 +1,5 @@
 // @ts-check
-// Generic, accessible UI pieces: tabs, menus, modal dialogs, drag resizers,
+// Generic, accessible UI pieces: tabs, menus, modal dialogs, split views,
 // and request-failure reporting. Feature modules use these; nothing here knows
 // about OpenFGA.
 import { $, $$, load, session, stateKey, store } from './core.js';
@@ -196,31 +196,100 @@ export class ModalDialog {
   }
 }
 
-// ---- drag handles (explore side panel, trace text drawer) ----
+// ---- split views: <fga-split> (a resizable pane beside the main view) ----
+//
+// The element is the layout (CSS grid). Parts, inside it:
+//   [role=separator]           the drag handle; arrow keys resize it too
+//   [data-act="toggle-pane"]   buttons that collapse or reopen the pane
+//                              (aria-expanded is kept in step), such as a
+//                              rail shown while it is collapsed
+// Attributes:
+//   data-pane="start|end"  which side the pane is on
+//   data-key               remembers <key>Width and <key>Collapsed (store)
+//   data-min               the narrowest pane, in px (at most 70% of the view)
+//   data-size-on           a selector for the ancestor that holds --pane-w
+//                          (one a re-render keeps), otherwise the element
+//   collapsed              set while the pane is collapsed (CSS hides it)
+// Methods: toggle(collapse?) returns whether it is now collapsed.
+// Events: fgax:pane-resize after the pane's width changes (detail.toggled:
+// it was collapsed or reopened), so the page can resize what it draws.
+export class FgaSplit extends HTMLElement {
+  constructor() {
+    super();
+    this.wired = false;
+  }
 
-/**
- * @param {HTMLElement | null} handle the separator element
- * @param {(x: number) => number} apply sets the size for a pointer x and returns the width to store
- * @param {(w: number) => unknown} restore sets a stored width
- * @param {string} key preference key
- * @param {() => void} [done] called after a resize (e.g. to resize graphs)
- */
-export function initResizer(handle, apply, restore, key, done = () => {}) {
-  if (!handle) return;
-  const saved = store.get(key, null);
-  if (saved) restore(saved);
-  let dragging = false;
-  handle.addEventListener('pointerdown', (e) => { dragging = true; handle.setPointerCapture(e.pointerId); });
-  handle.addEventListener('pointermove', (e) => { if (dragging) store.set(key, apply(e.clientX)); });
-  handle.addEventListener('pointerup', () => { dragging = false; done(); });
-  handle.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    const r = handle.getBoundingClientRect();
-    store.set(key, apply(r.left + (e.key === 'ArrowLeft' ? -24 : 24)));
-    done();
-  });
+  connectedCallback() {
+    if (this.wired) return;
+    this.wired = true;
+    const w = store.get(`${this.dataset.key}Width`, null);
+    if (w) this.setWidth(w);
+    this.toggle(store.get(`${this.dataset.key}Collapsed`, false));
+    this.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('[data-act="toggle-pane"]')?.closest('fga-split') === this) this.toggle();
+    });
+    const handle = this.handle;
+    if (!handle) return;
+    let dragging = false;
+    handle.addEventListener('pointerdown', (e) => { dragging = true; handle.setPointerCapture(e.pointerId); });
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const r = this.getBoundingClientRect();
+      this.setWidth(this.dataset.pane === 'end' ? r.right - e.clientX : e.clientX - r.left);
+    });
+    handle.addEventListener('pointerup', () => { dragging = false; this.resized(false); });
+    handle.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const grow = (e.key === 'ArrowRight') === (this.dataset.pane !== 'end');
+      this.setWidth(this.width + (grow ? 24 : -24));
+      this.resized(false);
+    });
+  }
+
+  /** @returns {HTMLElement | null} */
+  get handle() { return this.querySelector(':scope > [role="separator"]'); }
+
+  /** @returns {HTMLElement} */
+  get holder() { return /** @type {HTMLElement} */ ((this.dataset.sizeOn && this.closest(this.dataset.sizeOn)) || this); }
+
+  /** The pane's width in px, as laid out: from the element's edge to the separator. */
+  get width() {
+    const r = this.getBoundingClientRect();
+    const h = this.handle?.getBoundingClientRect();
+    if (!h) return 0;
+    return this.dataset.pane === 'end' ? r.right - h.right : h.left - r.left;
+  }
+
+  /** Sets the pane's width (clamped) and remembers it. @param {number} px */
+  setWidth(px) {
+    const max = (this.getBoundingClientRect().width || window.innerWidth) * 0.7;
+    const w = Math.round(Math.max(Number(this.dataset.min) || 0, Math.min(px, max)));
+    this.holder.style.setProperty('--pane-w', `${w}px`);
+    this.handle?.setAttribute('aria-valuenow', String(w));
+    store.set(`${this.dataset.key}Width`, w);
+  }
+
+  /** @param {boolean} [collapse] collapse (true) or reopen (false); toggles when omitted */
+  toggle(collapse) {
+    const was = this.hasAttribute('collapsed');
+    const now = collapse ?? !was;
+    this.toggleAttribute('collapsed', now);
+    for (const b of this.querySelectorAll('[data-act="toggle-pane"]')) b.setAttribute('aria-expanded', String(!now));
+    store.set(`${this.dataset.key}Collapsed`, now);
+    if (now !== was) this.resized(true);
+    return now;
+  }
+
+  /** @param {boolean} toggled */
+  resized(toggled) { this.dispatchEvent(new CustomEvent('fgax:pane-resize', { bubbles: true, detail: { toggled } })); }
 }
+
+/** Defines <fga-split>. */
+export function initSplits() {
+  if (!customElements.get('fga-split')) customElements.define('fga-split', FgaSplit);
+}
+
 
 // ---- request failures ----
 

@@ -212,7 +212,7 @@ func TestBrowserInspector(t *testing.T) {
 	width := `document.querySelector('#trace-canvas').getBoundingClientRect().width`
 	before := eval[float64](b, width)
 	b.run(chromedp.Evaluate(`document.activeElement.blur()`, nil), chromedp.KeyEvent("t"))
-	b.waitFor("collapsed", `document.querySelector('.trace-views').classList.contains('panel-collapsed')`)
+	b.waitFor("collapsed", `document.querySelector('.trace-views').hasAttribute('collapsed')`)
 	if after := eval[float64](b, width); after <= before {
 		t.Errorf("graph width %.0f → %.0f after collapsing", before, after)
 	}
@@ -220,11 +220,11 @@ func TestBrowserInspector(t *testing.T) {
 		t.Error("collapsed panel should leave a rail to reopen it")
 	}
 	b.run(chromedp.Evaluate(`void document.querySelector('#trace-canvas')._cyreg.cy.nodes('.root').emit('tap')`, nil))
-	if !eval[bool](b, `document.querySelector('.trace-views').classList.contains('panel-collapsed')`) {
+	if !eval[bool](b, `document.querySelector('.trace-views').hasAttribute('collapsed')`) {
 		t.Error("selecting a node reopened the reading pane")
 	}
 	b.run(chromedp.Click(`.panel-rail`, chromedp.ByQuery))
-	b.waitFor("reopened", `!document.querySelector('.trace-views').classList.contains('panel-collapsed')`)
+	b.waitFor("reopened", `!document.querySelector('.trace-views').hasAttribute('collapsed')`)
 
 	// Phones: a switch shows the pane or the graph (TestBrowserCheckPhone);
 	// the pane is part of the page, not floating over it.
@@ -413,8 +413,8 @@ func TestBrowserCheckFillsWindow(t *testing.T) {
 	b.run(chromedp.Click(`.player [data-act="step"]`, chromedp.ByQuery), chromedp.Evaluate(`void `+cy+`.zoom(1.7)`, nil))
 	b.run(emulation.SetDeviceMetricsOverride(2000, 1100, 1, false))
 	b.waitFor("graph resized", fills)
-	b.run(chromedp.Click(`.insp-head [data-act="toggle-panel"]`, chromedp.ByQuery))
-	b.waitFor("panel collapsed", `document.querySelector('.trace-views').classList.contains('panel-collapsed')`)
+	b.run(chromedp.Click(`.insp-head [data-act="toggle-pane"]`, chromedp.ByQuery))
+	b.waitFor("panel collapsed", `document.querySelector('.trace-views').hasAttribute('collapsed')`)
 	if z := eval[float64](b, cy+`.zoom()`); z != 1.7 {
 		t.Errorf("resizing changed the zoom to %v", z)
 	}
@@ -443,7 +443,7 @@ func TestBrowserTextTraceHighlightWidth(t *testing.T) {
 		const widest = Math.max(...ls.map((l) => l.scrollWidth));
 		return ls.filter((l) => l.getBoundingClientRect().width + 1 < Math.max(widest, pane.clientWidth - 20)).length; })()`
 	for _, w := range []int{320, 520} {
-		b.run(chromedp.Evaluate(fmt.Sprintf(`document.querySelector('.trace-views').style.setProperty('--text-w', '%dpx')`, w), nil))
+		b.run(chromedp.Evaluate(fmt.Sprintf(`document.querySelector('.trace-views').style.setProperty('--pane-w', '%dpx')`, w), nil))
 		if !eval[bool](b, `document.querySelector('#rpanel-trace').scrollWidth > document.querySelector('#rpanel-trace').clientWidth`) {
 			t.Fatalf("at %dpx the text trace does not overflow; the test needs long lines", w)
 		}
@@ -1561,4 +1561,35 @@ func TestBrowserMenus(t *testing.T) {
 		t.Error("the context stayed open when More opened")
 	}
 	b.checkClean("menus")
+}
+
+// TestBrowserSplitResize: the panes beside the graphs (<fga-split>: Check's
+// reading pane on the left, Explore's side panel on the right) resize from
+// the keyboard, by the side they are on, and keep their width on reload.
+func TestBrowserSplitResize(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	for _, c := range []struct{ page, handle, pane, grow string }{
+		{`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007`, `.trace-views > .splitter`, `#inspector`, kb.ArrowRight},
+		{`~/explore?type=document`, `.explore-layout > .side-resizer`, `#explore-side`, kb.ArrowLeft},
+	} {
+		b.open(c.page)
+		b.waitFor("split", `!!document.querySelector('fga-split:defined `+c.pane+`')`)
+		width := `Math.round(document.querySelector('` + c.pane + `').getBoundingClientRect().width)`
+		before := eval[int](b, width)
+		b.run(chromedp.Focus(c.handle, chromedp.ByQuery), chromedp.KeyEvent(c.grow), chromedp.KeyEvent(c.grow))
+		after := eval[int](b, width)
+		if after < before+40 {
+			t.Errorf("%s: two key presses grew the pane from %d to %d px, want about +48", c.pane, before, after)
+		}
+		if v := eval[string](b, `document.querySelector('`+c.handle+`').getAttribute('aria-valuenow')`); v == "" {
+			t.Errorf("%s: the separator has no aria-valuenow", c.handle)
+		}
+		b.open(c.page)
+		b.waitFor("split again", `!!document.querySelector('fga-split:defined `+c.pane+`')`)
+		if got := eval[int](b, width); got < after-2 || got > after+2 {
+			t.Errorf("%s: after a reload the pane is %d px, want %d", c.pane, got, after)
+		}
+		b.checkClean(c.pane)
+	}
 }

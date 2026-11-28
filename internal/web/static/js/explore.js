@@ -3,7 +3,7 @@
 // up as you open instances (instancegraph.js), the side panel (type and
 // instance panels, rendered by the server), and the per-tab persistence of
 // all of it. This module wires them together.
-import { $, $$, base, load, rememberObject, scrollBehavior, session, stateKey, store } from './core.js';
+import { $, $$, base, load, rememberObject, scrollBehavior, session, stateKey } from './core.js';
 import { initEdgeLists } from './edgelist.js';
 import { activeCy, fitView, graphs, relayout, resizeAll, showCanvas, wasFitted } from './exploregraphs.js';
 import { addEdge, clearGraph, graphChanged, hopFromOpen, initInstanceGraph, onGraph, removeEdge, removeLeaves, undo, updateCount, updateEmpty } from './instancegraph.js';
@@ -11,7 +11,7 @@ import { picker } from './pickers.js';
 import { focusType, initSchemaGraph, showAllTypes, updatePrompt } from './schemagraph.js';
 import { onKey } from './shortcuts.js';
 import { initTypeFinder } from './typefinder.js';
-import { initResizer, tabsOf } from './ui.js';
+import { tabsOf } from './ui.js';
 
 /** @typedef {{ open(): void, remember(t: string): void }} TypeFinder <fga-type-finder> (typefinder.js) */
 /** @returns {TypeFinder | null} */
@@ -19,25 +19,22 @@ const typeFinder = () => /** @type {any} */ ($('fga-type-finder:defined'));
 
 /** @typedef {import('./instancegraph.js').EdgeData} EdgeData */
 
+/** The layout, whose side panel (types, type and instance panels) collapses and resizes. */
+const split = () => /** @type {import('./ui.js').FgaSplit | null} */ ($('fga-split.explore-layout:defined'));
+/** Opens the side panel, to show what was just opened in it. */
+const openSide = () => { split()?.toggle(false); };
+
 /**
- * Collapses or opens the side panel (types, type and instance panels).
- * @param {boolean} [collapse] collapse (true) or open (false); toggles when omitted
+ * Resizes the graphs to their boxes. When the side panel collapses or
+ * reopens, the canvas changes width a lot: keep the zoom, and what was in
+ * the middle.
+ * @param {boolean} toggled
  */
-function toggleSide(collapse) {
-  const layout = $('.explore-layout');
-  if (!layout) return;
-  const was = layout.classList.contains('side-collapsed');
-  const now = collapse ?? !was;
-  layout.classList.toggle('side-collapsed', now);
-  for (const b of $$('[data-act="toggle-side"]')) b.setAttribute('aria-expanded', String(!now));
-  store.set('sideCollapsed', now);
-  if (now !== was) {
-    // The canvas changes width: keep the zoom, and what was in the middle.
-    const cy = activeCy();
-    const e = cy?.extent();
-    resizeAll();
-    if (cy && e) cy.pan({ x: cy.width() / 2 - ((e.x1 + e.x2) / 2) * cy.zoom(), y: cy.height() / 2 - ((e.y1 + e.y2) / 2) * cy.zoom() });
-  }
+function paneResized(toggled) {
+  const cy = toggled ? activeCy() : null;
+  const e = cy?.extent();
+  resizeAll();
+  if (cy && e) cy.pan({ x: cy.width() / 2 - ((e.x1 + e.x2) / 2) * cy.zoom(), y: cy.height() / 2 - ((e.y1 + e.y2) / 2) * cy.zoom() });
 }
 
 /**
@@ -284,7 +281,7 @@ function onClick(e) {
   if (row) markRelation(row);
   const chip = t.closest('.type-chip');
   if (chip instanceof HTMLElement) { selectType(chip.dataset.type || ''); showCanvas('schema'); return; }
-  if (t.closest('[data-act="start-picking"]')) toggleSide(false);
+  if (t.closest('[data-act="start-picking"]')) openSide();
   if (t.closest('[data-act="start-picking"]')) { startPicking(); return; }
   // The instance header: show the type section, or pick another instance.
   if (t.closest('[data-act="show-type"]')) { setInstanceFocus(!$('#explore-side')?.classList.contains('focus-instance')); return; }
@@ -316,7 +313,6 @@ function onClick(e) {
       case 'remove-leaves': removeLeaves(); break;
       case 'reset-explore': session.del(stateKey('explore')); location.assign(`${base()}/explore`); break;
       case 'show-all-types': showAllTypes(); break;
-      case 'toggle-side': toggleSide(); break;
       default:
     }
     return;
@@ -334,23 +330,20 @@ export function initExplore() {
   if (!sc) return;
   document.addEventListener('fgax:type-chosen', (/** @type {any} */ e) => { selectType(e.detail.type); showCanvas('schema'); });
   initTypeFinder();
-  toggleSide(store.get('sideCollapsed', false));
-  $('.canvas-wrap > .panel-rail')?.addEventListener('click', () => toggleSide(false));
-  const setSideW = (/** @type {number} */ w) => { document.documentElement.style.setProperty('--side-w', `${Math.round(Math.min(Math.max(w, 320), window.innerWidth * 0.7))}px`); return w; };
-  initResizer($('.side-resizer'), (x) => setSideW(window.innerWidth - x), setSideW, 'sideWidth', resizeAll);
+  $('.explore-layout')?.addEventListener('fgax:pane-resize', (/** @type {any} */ e) => paneResized(e.detail.toggled));
   // Opening something from the graph fills the panel: show it.
   initInstanceGraph(/** @type {HTMLElement} */ ($('#instance-canvas')), {
     changed: saveExplore,
-    open: (obj) => { toggleSide(false); loadInstance(obj); },
-    chooser: (d) => { toggleSide(false); openChooser(d); },
-    edge: (edge) => { toggleSide(false); tapInstanceEdge(edge); },
+    open: (obj) => { openSide(); loadInstance(obj); },
+    chooser: (d) => { openSide(); openChooser(d); },
+    edge: (edge) => { openSide(); tapInstanceEdge(edge); },
   });
   fetch(`${base()}/api/schema`).then((r) => r.json()).then((data) => {
     // Choosing a type shows its details; it never opens the instance picker
     // over them (only "Pick … instance" and "/" do).
     initSchemaGraph(sc, data, {
-      type: (t) => { toggleSide(false); selectType(t); },
-      edge: (edge) => { toggleSide(false); tapTypeEdge(edge); },
+      type: (t) => { openSide(); selectType(t); },
+      edge: (edge) => { openSide(); tapTypeEdge(edge); },
     });
     const tp = /** @type {HTMLElement} */ ($('#type-panel'));
     const ip = /** @type {HTMLElement} */ ($('#instance-panel'));
@@ -379,7 +372,7 @@ export function initExplore() {
   initEdgeLists();
   document.addEventListener('fgax:picked', (/** @type {any} */ e) => { if (e.detail.mode === 'explore') loadInstance(e.detail.value); });
   onKey('fit', () => fitView(activeCy()));
-  onKey('toggleText', () => toggleSide());
+  onKey('toggleText', () => { const s = split(); if (!s) return false; s.toggle(); return true; });
   onKey('find', () => {
     const box = picker('#type-panel') ?? typeFinder();
     if (box) box.open(); else /** @type {HTMLElement | null} */ ($('.type-chip'))?.focus();

@@ -321,11 +321,11 @@ tr.rel-target > th, tr.rel-target > td { background: color-mix(in srgb, var(--ac
 
 /* ==== Explore ==== */
 
-.explore-layout { display: grid; grid-template-columns: minmax(0, 1fr) 6px var(--side-w, 440px); grid-template-rows: minmax(0, 1fr); height: 100%; }
-.explore-layout.side-collapsed { grid-template-columns: minmax(0, 1fr); }
-.explore-layout.side-collapsed .side, .explore-layout.side-collapsed .side-resizer { display: none; }
-.explore-layout.side-collapsed .canvas-wrap { border-right: 0; }
-.explore-layout.side-collapsed .panel-rail { display: block; }
+.explore-layout { display: grid; grid-template-columns: minmax(0, 1fr) 6px var(--pane-w, 440px); grid-template-rows: minmax(0, 1fr); height: 100%; }
+.explore-layout[collapsed] { grid-template-columns: minmax(0, 1fr); }
+.explore-layout[collapsed] .side, .explore-layout[collapsed] .side-resizer { display: none; }
+.explore-layout[collapsed] .canvas-wrap { border-right: 0; }
+.explore-layout[collapsed] .panel-rail { display: block; }
 
 /* The graphs. */
 .canvas-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
@@ -573,10 +573,10 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
    the right: whatever step you read, its graph is beside it. Phones show one
    at a time (.view-switch, see the 700px rules). */
 .view-switch { display: none; }
-.trace-views { display: grid; grid-template-columns: var(--text-w, 42%) 8px minmax(0, 1fr); gap: 0; margin-top: var(--stack); }
-.trace-views.panel-collapsed { grid-template-columns: minmax(0, 1fr); }
-.trace-views.panel-collapsed .splitter, .trace-views.panel-collapsed .inspector { display: none; }
-.trace-views.panel-collapsed .panel-rail { display: block; }
+.trace-views { display: grid; grid-template-columns: var(--pane-w, 42%) 8px minmax(0, 1fr); gap: 0; margin-top: var(--stack); }
+.trace-views[collapsed] { grid-template-columns: minmax(0, 1fr); }
+.trace-views[collapsed] .splitter, .trace-views[collapsed] .inspector { display: none; }
+.trace-views[collapsed] .panel-rail { display: block; }
 .panel-rail { display: none; position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: var(--z-over-graph);
   border-radius: 0 var(--radius) var(--radius) 0; border-left: 0; font-size: var(--fs-sm); padding: 8px 6px; writing-mode: vertical-rl; }
 
@@ -876,9 +876,9 @@ table.changes time { font-family: var(--mono); font-size: var(--fs-sm); white-sp
   .view-switch { display: flex; margin: 12px 0 0; }
   .view-switch button { flex: 1 1 0; min-height: 36px; }
   .trace-views[data-view="graph"] .inspector, .trace-views:not([data-view="graph"]) .trace-graph-wrap { display: none; }
-  .trace-views.panel-collapsed:not([data-view="graph"]) .inspector { display: flex; }
+  .trace-views[collapsed]:not([data-view="graph"]) .inspector { display: flex; }
   /* Nothing to hide or show: the switch above chooses. */
-  .trace-views .insp-head [data-act="toggle-panel"], .trace-views .panel-rail, .trace-views.panel-collapsed .panel-rail { display: none; }
+  .trace-views .insp-head [data-act="toggle-pane"], .trace-views .panel-rail, .trace-views[collapsed] .panel-rail { display: none; }
   .trace-views .inspector { max-height: none; overflow: visible; }
   .trace-views .rpanel { overflow: visible; }
   .reading-seg { max-width: 100%; overflow-x: auto; }

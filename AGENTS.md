@@ -70,7 +70,8 @@ deploy/               docker compose stack, generic sample data (seed/gen
 - Each module owns its state; `main.js` only wires page events. Shortcuts are
   registered per page (`shortcuts.onKey`). Escape HTML you build (`esc`).
 - **Widgets are custom elements** (`<fga-picker>`, `<fga-tabs>`, `<fga-menu>`,
-  `<fga-type-finder>`, `<fga-edge-list>`, `<fga-graph-patch>`, `<fga-trace>`):
+  `<fga-split>`, `<fga-type-finder>`, `<fga-edge-list>`, `<fga-graph-patch>`,
+  `<fga-trace>`):
   the server renders their parts, and the element sets itself up in
   `connectedCallback`, wherever it appears (first page or htmx swap), so
   `main.js` has no per-swap wiring. Work that needs htmx to have finished
