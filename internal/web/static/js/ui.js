@@ -297,7 +297,7 @@ export function initSplits() {
  * Shows a dismissible message in the page-level alert region.
  * @param {string} text
  */
-export function notify(text) {
+function notify(text) {
   const box = $('#page-alert');
   if (!box) return;
   const t = $('.pa-text', box);

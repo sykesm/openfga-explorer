@@ -6,7 +6,7 @@ import { $, base, store } from './core.js';
 
 const key = () => `ctx:${base()}`;
 /** @returns {string} */
-export const sharedContext = () => store.get(key(), '');
+const sharedContext = () => store.get(key(), '');
 
 /**
  * @param {string} text JSON object text, or empty to clear

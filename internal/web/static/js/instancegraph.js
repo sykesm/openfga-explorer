@@ -191,7 +191,7 @@ function markEdgeLists() {
 
 const MAX_GRAPH_NODES = 500; // no expanding past this
 /** Instances one expansion may read for this person (graph_expansion); 0: off. */
-export const expandMax = () => Number($('.explore-layout')?.dataset.expandMax || 0);
+const expandMax = () => Number($('.explore-layout')?.dataset.expandMax || 0);
 /** One expansion at a time (the server allows one per person). */
 let expanding = false;
 /** @param {boolean} on */
@@ -203,7 +203,7 @@ function setExpanding(on) {
 let undoLast = null;
 
 /** The instance a node stands for ("group:eng" for "group:eng#member"). @param {string} id */
-export const objectOf = (id) => {
+const objectOf = (id) => {
   const colon = id.indexOf(':');
   const hash = id.lastIndexOf('#');
   return hash > colon ? id.slice(0, hash) : id;

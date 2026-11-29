@@ -28,7 +28,7 @@ function currentFields(f) {
 }
 
 /** @param {{ ran?: boolean }} [opts] */
-export function saveCheck({ ran } = {}) {
+function saveCheck({ ran } = {}) {
   const f = form();
   if (!f) return;
   const prev = session.get(stateKey('check')) || {};
