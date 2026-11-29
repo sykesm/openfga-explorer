@@ -59,6 +59,42 @@ func shown(list []string, n int) ([]string, int) {
 // changeLogScanPages bounds the change-log pages read to find objects.
 const changeLogScanPages = 5
 
+// impactKinds lists the kinds of user to ask about, sorted: any that can
+// hold the relation in either version of the model.
+func impactKinds(base, now *schema.Model, typ, relation string) []string {
+	var kinds []string
+	for _, k := range append(base.Holders(typ, relation), now.Holders(typ, relation)...) {
+		if !slices.Contains(kinds, k) {
+			kinds = append(kinds, k)
+		}
+	}
+	slices.Sort(kinds)
+	return kinds
+}
+
+// compareHolders says who loses and who gains the relation on obj between
+// the old and new holders: the first impactShown of each, sorted, and how
+// many there are in all.
+func compareHolders(obj string, old, now map[string]bool) (oi objectImpact, lost, gained int) {
+	oi.Object = obj
+	for u := range old {
+		if !now[u] {
+			oi.Lost = append(oi.Lost, u)
+		}
+	}
+	for u := range now {
+		if !old[u] {
+			oi.Gained = append(oi.Gained, u)
+		}
+	}
+	slices.Sort(oi.Lost)
+	slices.Sort(oi.Gained)
+	lost, gained = len(oi.Lost), len(oi.Gained)
+	oi.Lost, oi.LostMore = shown(oi.Lost, impactShown)
+	oi.Gained, oi.GainedMore = shown(oi.Gained, impactShown)
+	return oi, lost, gained
+}
+
 func (s *Server) handleImpact(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	res := &impactResult{Type: q.Get("type"), Relation: q.Get("relation"), BaseID: q.Get("base"), NewID: v.ModelID, Allowed: s.liveAllowed(r)}
@@ -73,11 +109,7 @@ func (s *Server) handleImpact(w http.ResponseWriter, r *http.Request, v *view) {
 		s.fail(w, r, http.StatusBadRequest, fmt.Errorf("base model %s: %w", res.BaseID, err))
 		return
 	}
-	// The kinds of user to list: any that can hold the relation in either version.
-	kinds := map[string]bool{}
-	for _, k := range append(base.m.Holders(res.Type, res.Relation), v.Model.Holders(res.Type, res.Relation)...) {
-		kinds[k] = true
-	}
+	kinds := impactKinds(base.m, v.Model, res.Type, res.Relation)
 	if len(kinds) == 0 {
 		res.Err = fmt.Sprintf("no kind of user can hold %s#%s in either version", res.Type, res.Relation)
 		s.render(w, "impact", v)
@@ -118,32 +150,13 @@ func (s *Server) handleImpact(w http.ResponseWriter, r *http.Request, v *view) {
 	}
 	res.Sampled = len(objects)
 	res.Note = fmt.Sprintf("%d %s object(s) taken across those in the store's change log (up to %d pages of changes)", len(objects), res.Type, changeLogScanPages)
-	var kindList []string
-	for k := range kinds {
-		kindList = append(kindList, k)
-	}
-	slices.Sort(kindList)
 	for _, obj := range objects {
-		oi := objectImpact{Object: obj}
-		old, oldErr := s.holders(ctx, b, v.StoreID, res.BaseID, obj, res.Relation, kindList, reqCtx, &res.Truncated)
-		now, newErr := s.holders(ctx, b, v.StoreID, res.NewID, obj, res.Relation, kindList, reqCtx, &res.Truncated)
+		old, oldErr := s.holders(ctx, b, v.StoreID, res.BaseID, obj, res.Relation, kinds, reqCtx, &res.Truncated)
+		now, newErr := s.holders(ctx, b, v.StoreID, res.NewID, obj, res.Relation, kinds, reqCtx, &res.Truncated)
+		oi, lost, gained := compareHolders(obj, old, now)
 		oi.Errors = append(oldErr, newErr...)
-		for u := range old {
-			if !now[u] {
-				oi.Lost = append(oi.Lost, u)
-			}
-		}
-		for u := range now {
-			if !old[u] {
-				oi.Gained = append(oi.Gained, u)
-			}
-		}
-		slices.Sort(oi.Lost)
-		slices.Sort(oi.Gained)
-		res.Lost += len(oi.Lost)
-		res.Gained += len(oi.Gained)
-		oi.Lost, oi.LostMore = shown(oi.Lost, impactShown)
-		oi.Gained, oi.GainedMore = shown(oi.Gained, impactShown)
+		res.Lost += lost
+		res.Gained += gained
 		res.Objects = append(res.Objects, oi)
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			res.Err = fmt.Sprintf("stopped after %d object(s): the run's %v time limit was reached", len(res.Objects), s.cfg.LiveQueries.Timeout)
