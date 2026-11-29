@@ -49,10 +49,10 @@ func TestLayoutSpacing(t *testing.T) {
 			t.Errorf("%s is not defined", tok)
 		}
 		for _, sel := range sels {
-			rule := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(sel) + `[ ,][^{]*\{([^}]*)\}`).FindSubmatch(css)
+			rule := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(sel) + `\s*(,[^{]*)?\{([^}]*)\}`).FindSubmatch(css)
 			if rule == nil {
 				t.Errorf("no rule for %s", sel)
-			} else if !strings.Contains(string(rule[1]), "var("+tok+")") {
+			} else if !strings.Contains(string(rule[2]), "var("+tok+")") {
 				t.Errorf("%s does not use var(%s)", sel, tok)
 			}
 		}
@@ -179,17 +179,25 @@ func TestFontWeights(t *testing.T) {
 	}
 }
 
-// TestCSSLayout: the stylesheet stays readable and its diffs small: a rule
-// that does not fit on one line (about 100 characters) takes one
-// declaration per line, so no line runs past 120.
+// TestCSSLayout: the stylesheet stays readable and its diffs small: every
+// rule takes one selector and one declaration per line, however short, so
+// no rule sits on one line and no line runs past 120 characters.
 func TestCSSLayout(t *testing.T) {
 	css, err := os.ReadFile("static/app.css")
 	if err != nil {
 		t.Fatal(err)
 	}
+	oneLine := regexp.MustCompile(`\{[^}]*:[^}]*\}`)
+	many := regexp.MustCompile(`^\s*[^/*\s][^{]*,[^{]*\{\s*$`)
 	for i, line := range strings.Split(string(css), "\n") {
 		if n := utf8.RuneCountInString(line); n > 120 {
-			t.Errorf("app.css:%d is %d characters; give the rule one declaration per line", i+1, n)
+			t.Errorf("app.css:%d is %d characters long", i+1, n)
+		}
+		if oneLine.MatchString(line) && !strings.HasPrefix(strings.TrimSpace(line), "/*") {
+			t.Errorf("app.css:%d holds a whole rule; give it one declaration per line: %s", i+1, strings.TrimSpace(line))
+		}
+		if many.MatchString(line) && !strings.Contains(line, "(") {
+			t.Errorf("app.css:%d lists several selectors; give each its own line: %s", i+1, strings.TrimSpace(line))
 		}
 	}
 }
