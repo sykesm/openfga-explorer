@@ -608,83 +608,116 @@ func refAcceptsSubject(ref *openfgav1.RelationReference, s schema.Subject) bool 
 	}
 }
 
+// directWalk is one evaluation of a relation's direct tuples (walker.direct):
+// the node the tuples hang from, and whether one grants access (found) or
+// some could not be read or decided (undecided).
+type directWalk struct {
+	n                *Node
+	object, user     string
+	rel              *schema.Relation
+	found, undecided bool
+}
+
+// fail records that some of the direct edges could not be read.
+func (d *directWalk) fail(err error) {
+	d.undecided = true
+	d.n.Incomplete = "some edges could not be read: " + err.Error()
+	if errors.Is(err, errBudget) {
+		d.n.Notes = append(d.n.Notes, "budget exhausted")
+	} else {
+		d.n.Notes = append(d.n.Notes, "read failed: "+err.Error())
+	}
+}
+
+// direct evaluates a relation's direct type restrictions: a tuple naming the
+// user exactly, then a public wildcard tuple, then userset tuples
+// (type#relation) that may contain the user. A short-circuiting walk stops
+// at the first grant.
 func (w *walker) direct(ctx context.Context, object string, rel *schema.Relation, depth int) *Node {
 	n := w.node(KindDirect, "direct "+schema.RenderRefs(rel.DirectTypes))
 	n.Object, n.Relation = object, rel.Name
 	w.step(Step{Phase: Enter, Node: n.ID})
 	defer func() { w.step(Step{Phase: Exit, Node: n.ID, Outcome: n.Outcome}) }()
 
-	found, undecided := false, false
-	fail := func(err error) {
-		undecided = true
-		n.Incomplete = "some edges could not be read: " + err.Error()
-		if errors.Is(err, errBudget) {
-			n.Notes = append(n.Notes, "budget exhausted")
-		} else {
-			n.Notes = append(n.Notes, "read failed: "+err.Error())
-		}
+	d := &directWalk{n: n, object: object, user: w.subj.String(), rel: rel}
+	w.directExact(ctx, d)
+	if (!d.found || w.opt.AllPaths) && w.subj.Relation == "" && !w.subj.IsWildcard() {
+		w.directWildcard(ctx, d)
 	}
-	user := w.subj.String()
+	if usersets := usersetRefs(rel); len(usersets) > 0 && (!d.found || w.opt.AllPaths) {
+		w.directUsersets(ctx, d, usersets, depth)
+	}
+	settleDirect(n, d.found, d.undecided || anyUndecided(n.Children))
+	return n
+}
 
-	// 1. A tuple naming the user exactly.
+// directExact looks for a tuple naming the user exactly, when the type
+// restrictions allow the user directly.
+func (w *walker) directExact(ctx context.Context, d *directWalk) {
+	n := d.n
 	exact := false
-	for _, ref := range rel.DirectTypes {
+	for _, ref := range d.rel.DirectTypes {
 		if refAcceptsSubject(ref, w.subj) {
 			exact = true
 		}
 	}
-	if exact {
-		recs, _, err := w.read(ctx, object, rel.Name, user, "")
+	if !exact {
+		n.Notes = append(n.Notes, fmt.Sprintf("type restrictions do not allow %s directly", w.subjectTypeLabel()))
+		return
+	}
+	recs, _, err := w.read(ctx, d.object, d.rel.Name, d.user, "")
+	if err != nil {
+		d.fail(err)
+	}
+	for _, r := range recs {
+		l, ok := w.tupleLink(r, d.rel.Name)
+		if ok {
+			l.Node, l.Outcome = w.subjectNode(d.user), Allowed
+			d.found = true
+		} else {
+			l.Node = w.blockedNode(l)
+		}
+		w.link(n, l)
+	}
+	if err == nil && len(recs) == 0 {
+		n.Notes = append(n.Notes, fmt.Sprintf("no tuple %s#%s@%s", d.object, d.rel.Name, d.user))
+	}
+}
+
+// directWildcard looks for a public wildcard tuple (type:*) of the user's
+// type, when the type restrictions allow one.
+func (w *walker) directWildcard(ctx context.Context, d *directWalk) {
+	n := d.n
+	for _, ref := range d.rel.DirectTypes {
+		if ref.GetType() != w.subj.Type || ref.GetWildcard() == nil {
+			continue
+		}
+		wc := w.subj.Type + ":*"
+		recs, _, err := w.read(ctx, d.object, d.rel.Name, wc, "")
 		if err != nil {
-			fail(err)
+			d.fail(err)
+			return
 		}
 		for _, r := range recs {
-			l, ok := w.tupleLink(r, rel.Name)
+			l, ok := w.tupleLink(r, d.rel.Name+" (public)")
 			if ok {
-				l.Node, l.Outcome = w.subjectNode(user), Allowed
-				found = true
+				l.Node, l.Outcome = w.subjectNode(wc), Allowed
+				d.found = true
 			} else {
 				l.Node = w.blockedNode(l)
 			}
 			w.link(n, l)
 		}
-		if err == nil && len(recs) == 0 {
-			n.Notes = append(n.Notes, fmt.Sprintf("no tuple %s#%s@%s", object, rel.Name, user))
+		if len(recs) == 0 {
+			n.Notes = append(n.Notes, "no wildcard tuple "+wc)
 		}
-	} else {
-		n.Notes = append(n.Notes, fmt.Sprintf("type restrictions do not allow %s directly", w.subjectTypeLabel()))
+		return
 	}
+}
 
-	// 2. A public wildcard tuple.
-	if (!found || w.opt.AllPaths) && w.subj.Relation == "" && !w.subj.IsWildcard() {
-		for _, ref := range rel.DirectTypes {
-			if ref.GetType() != w.subj.Type || ref.GetWildcard() == nil {
-				continue
-			}
-			wc := w.subj.Type + ":*"
-			recs, _, err := w.read(ctx, object, rel.Name, wc, "")
-			if err != nil {
-				fail(err)
-				break
-			}
-			for _, r := range recs {
-				l, ok := w.tupleLink(r, rel.Name+" (public)")
-				if ok {
-					l.Node, l.Outcome = w.subjectNode(wc), Allowed
-					found = true
-				} else {
-					l.Node = w.blockedNode(l)
-				}
-				w.link(n, l)
-			}
-			if len(recs) == 0 {
-				n.Notes = append(n.Notes, "no wildcard tuple "+wc)
-			}
-			break
-		}
-	}
-
-	// 3. Userset edges (type#relation), which may contain the user.
+// usersetRefs are the relation's userset type restrictions (type#relation),
+// once each.
+func usersetRefs(rel *schema.Relation) []*openfgav1.RelationReference {
 	var usersets []*openfgav1.RelationReference
 	seen := map[string]bool{}
 	for _, ref := range rel.DirectTypes {
@@ -694,113 +727,142 @@ func (w *walker) direct(ctx context.Context, object string, rel *schema.Relation
 			usersets = append(usersets, ref)
 		}
 	}
-	if len(usersets) > 0 && (!found || w.opt.AllPaths) {
-		recs, more, err := w.readAll(ctx, object, rel.Name)
-		if err != nil {
-			fail(err)
+	return usersets
+}
+
+// usersetEdges keeps the tuples whose user is a userset the restrictions
+// accept (other than the user itself).
+func usersetEdges(recs []record, usersets []*openfgav1.RelationReference, user string) []record {
+	accepted := map[string]bool{}
+	for _, ref := range usersets {
+		accepted[ref.GetType()+"#"+ref.GetRelation()] = true
+	}
+	var edges []record
+	for _, r := range recs {
+		u := r.key.GetUser()
+		s, err := schema.ParseSubject(u)
+		if err != nil || s.Relation == "" || !accepted[s.Type+"#"+s.Relation] || u == user {
+			continue
 		}
-		accepted := map[string]bool{}
-		for _, ref := range usersets {
-			accepted[ref.GetType()+"#"+ref.GetRelation()] = true
+		edges = append(edges, r)
+	}
+	return edges
+}
+
+// directUsersets walks the userset tuples (type#relation), which may contain
+// the user, up to the fan-out limit; past it, a probe looks for the user
+// among the rest.
+func (w *walker) directUsersets(ctx context.Context, d *directWalk, usersets []*openfgav1.RelationReference, depth int) {
+	n := d.n
+	recs, more, err := w.readAll(ctx, d.object, d.rel.Name)
+	if err != nil {
+		d.fail(err)
+	}
+	edges := usersetEdges(recs, usersets, d.user)
+	ruledOut := w.guideUsersets(ctx, edges)
+	w.prefetchUsersets(ctx, edges, ruledOut)
+	examined := map[string]bool{}
+	evaluated, ruled := 0, 0
+	for _, r := range edges {
+		if d.found && !w.opt.AllPaths {
+			break
 		}
-		var edges []record
-		for _, r := range recs {
-			u := r.key.GetUser()
-			s, perr := schema.ParseSubject(u)
-			if perr != nil || s.Relation == "" || !accepted[s.Type+"#"+s.Relation] || u == user {
-				continue
-			}
-			edges = append(edges, r)
+		if evaluated >= w.opt.MaxFanout {
+			break
 		}
-		// Guided: one BatchCheck asks which userset edges contain the user
-		// (which groups the user is a member of, however deeply nested), so
-		// only those are walked; the rest are shown as ruled out by the
-		// server. Without this, proving membership in a large group tree
-		// walks the whole tree. Conditional edges are always walked.
-		ruledOut := map[string]bool{}
-		if !w.opt.AllPaths && !w.opt.Unguided && len(edges) > 1 {
-			var keys []string
-			for i, r := range edges {
-				if i >= w.opt.MaxFanout {
-					break
-				}
-				if r.key.GetCondition() == nil {
-					keys = append(keys, r.key.GetUser()) // "group:eng#member" is object#relation
-				}
-			}
-			holds := w.serverChecks(ctx, keys)
-			for _, k := range keys {
-				if v, ok := holds[k]; ok && !v {
-					ruledOut[k] = true
-				}
-			}
-			// Walk the edges the server says hold first.
-			first := func(r record) int {
-				if holds[r.key.GetUser()] {
-					return 0
-				}
-				return 1
-			}
-			slices.SortStableFunc(edges, func(a, b record) int { return cmp.Compare(first(a), first(b)) })
+		evaluated++
+		examined[r.key.GetUser()] = true
+		if ruledOut[r.key.GetUser()] {
+			w.link(n, w.ruledOutEdge(r))
+			ruled++
+			continue
 		}
-		// Look ahead: start the reads each userset edge will need, in parallel.
-		var ahead []readKey
-		for i, r := range edges {
-			if i >= w.opt.MaxFanout {
-				break
-			}
-			if ruledOut[r.key.GetUser()] {
-				continue
-			}
-			if sub, err := schema.ParseSubject(r.key.GetUser()); err == nil {
-				ahead = append(ahead, w.plannedReads(sub.Type+":"+sub.ID, sub.Relation)...)
-			}
-		}
-		w.prefetch(ctx, ahead)
-		examined := map[string]bool{}
-		evaluated, ruled := 0, 0
-		for _, r := range edges {
-			if found && !w.opt.AllPaths {
-				break
-			}
-			if evaluated >= w.opt.MaxFanout {
-				break
-			}
-			evaluated++
-			examined[r.key.GetUser()] = true
-			if ruledOut[r.key.GetUser()] {
-				w.link(n, w.ruledOutEdge(r))
-				ruled++
-				continue
-			}
-			if w.evalUsersetEdge(ctx, n, r, false, depth) {
-				found = true
-			}
-		}
-		if ruled > 0 {
-			w.groupsRuledOut.Add(int64(ruled))
-			n.Notes = append(n.Notes, fmt.Sprintf("%d group-style edge(s) not walked: the server's Check says the user is not in them", ruled))
-		}
-		truncated := more || evaluated < len(edges)
-		settled := found && !w.opt.AllPaths // a grant ends a short-circuiting walk
-		if truncated && !settled {
-			n.Truncated = &Truncation{Examined: evaluated, Found: len(edges), Read: len(recs), More: more, What: "userset", Object: object, Relation: rel.Name}
-			var targets []probeTarget
-			for _, ref := range usersets {
-				targets = append(targets, probeTarget{typ: ref.GetType(), relation: ref.GetRelation(), suffix: "#" + ref.GetRelation()})
-			}
-			var stillUndecided bool
-			found, stillUndecided = w.probeRest(ctx, n, object, rel.Name, targets, examined, found, func(r record) bool {
-				return w.evalUsersetEdge(ctx, n, r, true, depth)
-			})
-			undecided = undecided || stillUndecided
-		}
-		if len(edges) == 0 && err == nil && !more {
-			n.Notes = append(n.Notes, "no userset tuples")
+		if w.evalUsersetEdge(ctx, n, r, false, depth) {
+			d.found = true
 		}
 	}
+	if ruled > 0 {
+		w.groupsRuledOut.Add(int64(ruled))
+		n.Notes = append(n.Notes, fmt.Sprintf("%d group-style edge(s) not walked: the server's Check says the user is not in them", ruled))
+	}
+	truncated := more || evaluated < len(edges)
+	settled := d.found && !w.opt.AllPaths // a grant ends a short-circuiting walk
+	if truncated && !settled {
+		n.Truncated = &Truncation{Examined: evaluated, Found: len(edges), Read: len(recs), More: more, What: "userset", Object: d.object, Relation: d.rel.Name}
+		var targets []probeTarget
+		for _, ref := range usersets {
+			targets = append(targets, probeTarget{typ: ref.GetType(), relation: ref.GetRelation(), suffix: "#" + ref.GetRelation()})
+		}
+		var stillUndecided bool
+		d.found, stillUndecided = w.probeRest(ctx, n, d.object, d.rel.Name, targets, examined, d.found, func(r record) bool {
+			return w.evalUsersetEdge(ctx, n, r, true, depth)
+		})
+		d.undecided = d.undecided || stillUndecided
+	}
+	if len(edges) == 0 && err == nil && !more {
+		n.Notes = append(n.Notes, "no userset tuples")
+	}
+}
 
-	undecided = undecided || anyUndecided(n.Children)
+// guideUsersets (guided walks only) asks the server, in one BatchCheck,
+// which userset edges contain the user (which groups the user is a member
+// of, however deeply nested), so only those are walked; it returns the rest
+// as ruled out, and puts the edges that hold first. Without it, proving
+// membership in a large group tree walks the whole tree. Conditional edges
+// are always walked.
+func (w *walker) guideUsersets(ctx context.Context, edges []record) map[string]bool {
+	ruledOut := map[string]bool{}
+	if w.opt.AllPaths || w.opt.Unguided || len(edges) <= 1 {
+		return ruledOut
+	}
+	var keys []string
+	for i, r := range edges {
+		if i >= w.opt.MaxFanout {
+			break
+		}
+		if r.key.GetCondition() == nil {
+			keys = append(keys, r.key.GetUser()) // "group:eng#member" is object#relation
+		}
+	}
+	holds := w.serverChecks(ctx, keys)
+	for _, k := range keys {
+		if v, ok := holds[k]; ok && !v {
+			ruledOut[k] = true
+		}
+	}
+	first := func(r record) int {
+		if holds[r.key.GetUser()] {
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(edges, func(a, b record) int { return cmp.Compare(first(a), first(b)) })
+	return ruledOut
+}
+
+// prefetchUsersets starts, in parallel, the reads the userset edges that will
+// be walked are going to need.
+func (w *walker) prefetchUsersets(ctx context.Context, edges []record, ruledOut map[string]bool) {
+	var ahead []readKey
+	for i, r := range edges {
+		if i >= w.opt.MaxFanout {
+			break
+		}
+		if ruledOut[r.key.GetUser()] {
+			continue
+		}
+		if sub, err := schema.ParseSubject(r.key.GetUser()); err == nil {
+			ahead = append(ahead, w.plannedReads(sub.Type+":"+sub.ID, sub.Relation)...)
+		}
+	}
+	w.prefetch(ctx, ahead)
+}
+
+// settleDirect gives the direct node its outcome: allowed when a tuple
+// grants access; unknown (or errored, when a condition could not be
+// evaluated) when not every edge could be examined; denied otherwise, with
+// the notes saying what was looked for.
+func settleDirect(n *Node, found, undecided bool) {
 	switch {
 	case found:
 		n.Outcome, n.Reason = Allowed, "a direct tuple grants access"
@@ -814,7 +876,6 @@ func (w *walker) direct(ctx context.Context, object string, rel *schema.Relation
 	default:
 		n.Outcome, n.Reason = Denied, "no direct tuple grants access ("+strings.Join(n.Notes, "; ")+")"
 	}
-	return n
 }
 
 func (w *walker) subjectTypeLabel() string {
