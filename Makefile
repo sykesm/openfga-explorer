@@ -8,6 +8,7 @@ GITLEAKS = go tool -modfile=tools.mod gitleaks
 STATICCHECK = go tool -modfile=tools.mod staticcheck
 MODERNIZE = go tool -modfile=tools.mod modernize
 GOVULNCHECK = go tool -modfile=tools.mod govulncheck
+TSGO = go tool -modfile=tools.mod tsgo
 DATASTORE_URI ?= postgres://openfga:openfga@localhost:5433/openfga?sslmode=disable
 
 .PHONY: build test test-short test-js test-integration cover lint vuln leaks seed-data run up seed seed-modular
@@ -52,6 +53,7 @@ lint:
 	go vet ./...
 	$(STATICCHECK) ./...
 	$(MODERNIZE) ./...
+	$(TSGO) -p internal/web/jsconfig.json
 
 # Known vulnerabilities (govulncheck, pinned in tools.mod): in the code the
 # explorer and its tests reach (the browser tests' Chrome driver has its own
