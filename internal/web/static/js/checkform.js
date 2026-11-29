@@ -183,8 +183,9 @@ function stopProgress() {
  */
 function setReading(reading, remember = true) {
   const r = ['down', 'flat'].includes(reading) ? reading : 'up';
-  for (const l of $$('.facts [data-reading]:not(button)')) l.hidden = l.dataset.reading !== r;
-  for (const b of $$('.reading-seg [data-reading]')) b.setAttribute('aria-pressed', String(b.dataset.reading === r));
+  for (const l of $$('.facts [data-reading]')) l.hidden = l.dataset.reading !== r;
+  const choice = /** @type {import('./ui.js').FgaChoice | null} */ ($('fga-choice.reading-seg:defined'));
+  if (choice) choice.value = r;
   if (remember) store.set('reading', r);
 }
 
@@ -201,11 +202,6 @@ function onClick(e) {
       stopProgress();
       $('#check-result')?.insertAdjacentHTML('afterbegin', '<div class="alert warn" role="status">Walk canceled.</div>');
       break;
-    case 'order':
-      // The order switch shows the current order pressed: choosing it again is a no-op.
-      if (act.getAttribute('aria-pressed') === 'true') break;
-      rerun((f) => setOrder(f, act.dataset.order || ''));
-      break;
     case 'all-paths': rerun((f) => setOrder(f, 'all')); break;
     case 'bigger':
       rerun((f) => {
@@ -215,7 +211,6 @@ function onClick(e) {
         }
       });
       break;
-    case 'reading': setReading(act.dataset.reading || 'up'); break;
     case 'opt-help': toggleOptionHelp(act); break;
     case 'edit-check': editCheck(); break;
     case 'reset-check': session.del(stateKey('check')); location.assign(`${base()}/check`); break;
@@ -230,6 +225,11 @@ export function initCheckForm() {
   f.addEventListener('input', () => saveCheck());
   f.addEventListener('change', () => saveCheck());
   document.addEventListener('click', onClick);
+  // The Why reading, and the walk order (which re-runs the check).
+  document.addEventListener('fgax:choose', (/** @type {any} */ e) => {
+    if (e.target.matches('.reading-seg')) setReading(e.detail.value);
+    else if (e.target.matches('.order-seg')) rerun((f) => setOrder(f, e.detail.value));
+  });
   document.addEventListener('fgax:trace', resultShown);
   document.addEventListener('fgax:picked', (/** @type {any} */ e) => { if (e.detail.mode !== 'explore') saveCheck(); });
   // Relations the new user or object type can never have are disabled.

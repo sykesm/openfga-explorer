@@ -1,7 +1,7 @@
 // @ts-check
-// Generic, accessible UI pieces: tabs, menus, modal dialogs, split views,
-// and request-failure reporting. Feature modules use these; nothing here knows
-// about OpenFGA.
+// Generic, accessible UI pieces: tabs, menus, choice groups, modal dialogs,
+// split views, and request-failure reporting. Feature modules use these;
+// nothing here knows about OpenFGA.
 import { $, $$, load, session, stateKey, store } from './core.js';
 
 // ---- tabs: <fga-tabs> (WAI-ARIA tabs pattern: roving tabindex, arrows, Home/End) ----
@@ -194,6 +194,55 @@ export class ModalDialog {
     if (this.returnTo instanceof HTMLElement && this.returnTo.isConnected) this.returnTo.focus();
     this.returnTo = null;
   }
+}
+
+// ---- single-choice button groups: <fga-choice> ----
+//
+// The element is the group (role="group" with a label; styled .seg). Parts:
+// its <button value="…"> children, the chosen one aria-pressed="true" (as
+// the server renders it). Choosing another button presses it and sends
+// fgax:choose (detail: { value }); choosing the pressed one does nothing.
+// ←/→, Home and End move between the buttons without choosing (and are not
+// page shortcuts there).
+// Property: value, the chosen button's value; setting it presses that
+// button and sends nothing.
+export class FgaChoice extends HTMLElement {
+  constructor() {
+    super();
+    this.wired = false;
+  }
+
+  connectedCallback() {
+    if (this.wired) return;
+    this.wired = true;
+    this.addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('button[value]') : null;
+      if (!(b instanceof HTMLButtonElement) || !this.buttons.includes(b) || b.getAttribute('aria-pressed') === 'true') return;
+      this.value = b.value;
+      this.dispatchEvent(new CustomEvent('fgax:choose', { bubbles: true, detail: { value: b.value } }));
+    });
+    this.addEventListener('keydown', (e) => {
+      const bs = this.buttons;
+      const i = bs.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
+      const to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: bs.length - 1 }[e.key];
+      if (i < 0 || to === undefined) return;
+      e.preventDefault();
+      e.stopPropagation();
+      bs[(to + bs.length) % bs.length]?.focus();
+    });
+  }
+
+  /** @returns {HTMLButtonElement[]} */
+  get buttons() { return /** @type {HTMLButtonElement[]} */ ([...this.querySelectorAll(':scope > button[value]')]); }
+
+  get value() { return this.buttons.find((b) => b.getAttribute('aria-pressed') === 'true')?.value || ''; }
+
+  set value(v) { for (const b of this.buttons) b.setAttribute('aria-pressed', String(b.value === v)); }
+}
+
+/** Defines <fga-choice>. */
+export function initChoices() {
+  if (!customElements.get('fga-choice')) customElements.define('fga-choice', FgaChoice);
 }
 
 // ---- split views: <fga-split> (a resizable pane beside the main view) ----

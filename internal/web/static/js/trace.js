@@ -181,7 +181,7 @@ function showView(t, which) {
   const tv = $('.trace-views', t);
   if (!sw || !tv || !sw.offsetParent) return;
   tv.dataset.view = which;
-  for (const b of $$('[data-view]', sw)) b.setAttribute('aria-pressed', String(b.dataset.view === which));
+  /** @type {any} */ (sw).value = which; // <fga-choice>
   store.set('phoneView', which);
   if (which === 'graph' && t.view) resizeGraph(t.view);
 }
@@ -344,7 +344,7 @@ function restoreView(t, cy, v, phase) {
  * Parts (rendered by the server):
  *   .verdict             the decision header, with data-* texts for the
  *                        player's closing status
- *   .view-switch         on phones, which of the two shows ([data-view]:
+ *   .view-switch         on phones, which of the two shows (<fga-choice>:
  *                        read, graph); hidden on wider screens
  *   .trace-views         the reading pane and the graph (<fga-split>: its
  *                        separator resizes them, toggle-pane collapses)
@@ -484,10 +484,7 @@ function renderTrace(t, { replay = true, restore = false } = {}) {
   keepView(view);
   noteOutOfView(t);
   // Phones: the reading pane or the graph (the last one chosen, else the pane).
-  $('.view-switch', t)?.addEventListener('click', (e) => {
-    const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-view]'));
-    if (b) showView(t, b.dataset.view === 'graph' ? 'graph' : 'read');
-  });
+  $('.view-switch', t)?.addEventListener('fgax:choose', (/** @type {any} */ e) => showView(t, e.detail.value === 'graph' ? 'graph' : 'read'));
   showView(t, store.get('phoneView', 'read') === 'graph' ? 'graph' : 'read');
 }
 

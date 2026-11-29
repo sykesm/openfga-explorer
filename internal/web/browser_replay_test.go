@@ -186,11 +186,9 @@ func TestBrowserGrantingTuples(t *testing.T) {
 	}
 
 	// Back to the shortest explanation.
-	b.run(chromedp.Click(`#trace-graph [data-act="order"][data-order="guided"]`, chromedp.ByQuery))
-	b.waitFor("shortest explanation", `document.querySelector('.order-seg [data-order="guided"]')?.getAttribute('aria-pressed') === 'true'`)
-	if !strings.Contains(eval[string](b, `location.search`), "order=guided") {
-		t.Error("URL does not record the order")
-	}
+	b.run(chromedp.Click(`#trace-graph .order-seg [value="guided"]`, chromedp.ByQuery))
+	// The choice shows at once; the re-run result records it in the URL.
+	b.waitFor("shortest explanation in the URL", `location.search.includes('order=guided') && document.querySelector('.order-seg [value="guided"]')?.getAttribute('aria-pressed') === 'true'`)
 	b.checkClean("granting tuples")
 }
 
@@ -275,7 +273,7 @@ func TestBrowserTraceRerunStable(t *testing.T) {
 				(__sizes[sel] ||= new Set()).add(Math.round(el.getBoundingClientRect().height)); }
 			if (!window.__stop) requestAnimationFrame(watch); };
 		requestAnimationFrame(watch);
-		document.querySelector('[data-act="order"][data-order="model"]').click();`, nil))
+		document.querySelector('.order-seg [value="model"]').click();`, nil))
 	b.waitFor("replay", `/step [1-9]/.test(document.querySelector('.player .step-count')?.textContent || '') && document.querySelector('.player [data-act="play"]').textContent.includes('Pause')`)
 	b.run(chromedp.Sleep(300*time.Millisecond), chromedp.Evaluate(`document.querySelector('.player [data-act="final"]').click()`, nil), chromedp.Sleep(400*time.Millisecond))
 	var got struct {

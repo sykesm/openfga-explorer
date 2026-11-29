@@ -12,6 +12,7 @@ import (
 
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
 )
 
 // The "Why" list reads from the user up to the object, one step per line,
@@ -78,7 +79,7 @@ func TestBrowserCheckWhyKinds(t *testing.T) {
 	}
 	// The other reading: from the object down to the user, nested; the choice
 	// is remembered.
-	b.run(chromedp.Click(`.reading-seg [data-reading="down"]`, chromedp.ByQuery))
+	b.run(chromedp.Click(`.reading-seg [value="down"]`, chromedp.ByQuery))
 	down := eval[string](b, `[document.querySelector('.facts ol.steps[data-reading="up"]').hidden, document.querySelector('.facts ul.steps-down').hidden,
 		document.querySelector('.facts ul.steps-down > li > .ft').textContent,
 		document.querySelector('.facts ul.steps-down > li > ul.steps-down > li > .ft')?.textContent].join(' | ')`)
@@ -251,8 +252,8 @@ func TestBrowserCheckNestedBands(t *testing.T) {
 	b := newBrowser(t, x)
 	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
 		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
-	b.waitFor("steps", `document.querySelector('.facts [data-act="reading"][data-reading="down"]')`)
-	b.run(chromedp.Click(`.facts [data-act="reading"][data-reading="down"]`, chromedp.ByQuery))
+	b.waitFor("steps", `document.querySelector('.facts .reading-seg [value="down"]')`)
+	b.run(chromedp.Click(`.facts .reading-seg [value="down"]`, chromedp.ByQuery))
 	// Each nested list: its depth, its band, and its line's color.
 	got := eval[[]string](b, `[...document.querySelectorAll('.facts ul.steps-down ul.steps-down')].map((u) => {
 		let d = 0; for (let p = u.parentElement; p; p = p.parentElement) if (p.matches?.('ul.steps-down')) d++;
@@ -280,4 +281,27 @@ func TestBrowserCheckNestedBands(t *testing.T) {
 		}
 	}
 	b.checkClean("nested bands")
+}
+
+// TestBrowserChoice: a choice group (<fga-choice>, here the Why reading)
+// moves focus with the arrow keys without choosing, and without stepping
+// the replay as → does elsewhere; Enter on a button chooses it.
+func TestBrowserChoice(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007`)
+	b.waitFor("reading", `!!document.querySelector('fga-choice.reading-seg:defined [value="up"][aria-pressed="true"]')`)
+	b.settled()
+	const step = `document.querySelector('.player .step-count').textContent`
+	before := eval[string](b, step)
+	b.run(chromedp.Focus(`.reading-seg [value="up"]`, chromedp.ByQuery), chromedp.KeyEvent(kb.ArrowRight))
+	if got := eval[string](b, `document.activeElement.value + ' ' + document.querySelector('.reading-seg').value`); got != "down up" {
+		t.Errorf("after → (focused, chosen) = %q, want \"down up\"", got)
+	}
+	if got := eval[string](b, step); got != before {
+		t.Errorf("→ in the choice stepped the replay (%q → %q)", before, got)
+	}
+	b.run(chromedp.KeyEvent(kb.End), chromedp.KeyEvent(kb.Enter))
+	b.waitFor("flat reading", `document.querySelector('.reading-seg').value === 'flat' && !document.querySelector('.facts [data-reading="flat"]').hidden`)
+	b.checkClean("choice")
 }

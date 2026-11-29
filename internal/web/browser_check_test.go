@@ -64,17 +64,17 @@ func TestBrowserCheck(t *testing.T) {
 		t.Error("the scenario option is not grouped with its button in the Save popover")
 	}
 	// The order switch shows the current order; choosing it again does nothing.
-	const pressed = `document.querySelector('.order-seg [aria-pressed="true"]')?.dataset.order`
+	const pressed = `document.querySelector('.order-seg [aria-pressed="true"]')?.value`
 	if got := eval[string](b, pressed); got != "guided" {
 		t.Errorf("order switch shows %q, want guided", got)
 	}
 	b.run(chromedp.Evaluate(`document.querySelector('.verdict').dataset.stale = '1'`, nil),
-		chromedp.Click(`.order-seg [data-order="guided"]`, chromedp.ByQuery), chromedp.Sleep(300*time.Millisecond))
+		chromedp.Click(`.order-seg [value="guided"]`, chromedp.ByQuery), chromedp.Sleep(300*time.Millisecond))
 	if eval[string](b, `document.querySelector('.verdict').dataset.stale || ''`) != "1" {
 		t.Error("choosing the current order re-ran the check")
 	}
 	// Model order re-runs in the other evaluation order.
-	b.run(chromedp.Click(`.order-seg [data-order="model"]`, chromedp.ByQuery))
+	b.run(chromedp.Click(`.order-seg [value="model"]`, chromedp.ByQuery))
 	b.waitFor("model order", `document.querySelector('.order-note')?.textContent.includes('order the model lists')`)
 	if got := eval[string](b, pressed); got != "model" {
 		t.Errorf("order switch shows %q, want model", got)
@@ -570,7 +570,7 @@ func TestBrowserCheckPhone(t *testing.T) {
 	if got := eval[string](b, shown); got != "true false" {
 		t.Errorf("at first (pane, graph): %q, want the pane only", got)
 	}
-	b.run(chromedp.Click(`.view-switch [data-view="graph"]`, chromedp.ByQuery))
+	b.run(chromedp.Click(`.view-switch [value="graph"]`, chromedp.ByQuery))
 	if got := eval[string](b, shown); got != "false true" {
 		t.Errorf("after Graph (pane, graph): %q, want the graph only", got)
 	}
@@ -579,11 +579,11 @@ func TestBrowserCheckPhone(t *testing.T) {
 	if h := eval[float64](b, `document.querySelector('#trace-canvas').getBoundingClientRect().height / innerHeight`); h < 0.6 {
 		t.Errorf("the graph is %.0f%% of the screen's height, want at least 60%%", h*100)
 	}
-	if got := eval[string](b, `document.querySelector('.view-switch [aria-pressed="true"]').dataset.view + ' ' + localStorage.getItem('fgax.phoneView')`); got != "graph \"graph\"" {
+	if got := eval[string](b, `document.querySelector('.view-switch [aria-pressed="true"]').value + ' ' + localStorage.getItem('fgax.phoneView')`); got != "graph \"graph\"" {
 		t.Errorf("pressed and remembered: %q", got)
 	}
 	// Pinning a step (◎) from the explanation shows it on the graph.
-	b.run(chromedp.Click(`.view-switch [data-view="read"]`, chromedp.ByQuery), chromedp.Click(`#rpanel-why li.step .step-loc`, chromedp.ByQuery))
+	b.run(chromedp.Click(`.view-switch [value="read"]`, chromedp.ByQuery), chromedp.Click(`#rpanel-why li.step .step-loc`, chromedp.ByQuery))
 	if got := eval[string](b, shown); got != "false true" {
 		t.Errorf("after pinning a step (pane, graph): %q, want the graph", got)
 	}

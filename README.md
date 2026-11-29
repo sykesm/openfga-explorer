@@ -367,7 +367,7 @@ internal/ids        per-type ID normalization and display
 internal/config     YAML + environment configuration
 internal/web        handlers, templates, static assets (htmx, Cytoscape, dagre vendored)
   static/js         browser modules (ES modules, no build step):
-                      main, core, ui (tabs, menus, dialogs, split views, errors), shortcuts, palette
+                      main, core, ui (tabs, menus, choices, dialogs, split views, errors), shortcuts, palette
                       pickers, combobox, typematch, typefinder, context
                       explore, exploregraphs, schemagraph, instancegraph, edgelist
                       checkform, trace, tracegraph, traceplayer, tracesteps

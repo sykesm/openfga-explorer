@@ -114,10 +114,10 @@
   {{with $t.Root.Server}}{{if .Err}}<div class="alert err">Server check failed: {{.Err}}</div>{{end}}{{end}}
 </div>
 {{/* Phones show the reading pane or the graph, one at a time (trace.js). */}}
-<div class="view-switch seg" role="group" aria-label="Show">
-  <button type="button" data-act="show-view" data-view="read" aria-pressed="true">Explanation</button>
-  <button type="button" data-act="show-view" data-view="graph" aria-pressed="false">Graph</button>
-</div>
+<fga-choice class="view-switch seg" role="group" aria-label="Show">
+  <button type="button" value="read" aria-pressed="true">Explanation</button>
+  <button type="button" value="graph" aria-pressed="false">Graph</button>
+</fga-choice>
 {{/* Reading pane (left): the ways to read the decision, one at a time. Graph (right). */}}
 <fga-split class="trace-views" data-pane="start" data-key="reading" data-min="260" data-size-on="#check-result">
   <aside class="inspector" id="inspector" aria-label="Read the decision">
@@ -134,11 +134,11 @@
     {{with .Explanation}}{{with .Lead}}<p class="why-lead">{{.}}</p>{{end}}{{if .Steps}}
       <div class="facts-head">
         <span class="facts-sum muted sm">{{.Summary}}</span>
-        <div class="seg reading-seg" role="group" aria-label="Read the steps">
-          <button type="button" class="sm" data-act="reading" data-reading="up" aria-pressed="true" title="From the user up to the object: each step builds on the ones before">User → object</button>
-          <button type="button" class="sm" data-act="reading" data-reading="down" aria-pressed="false" title="From the object down to the user, the way the walk reasons: each step, then what it rests on, nested">Object → user (nested)</button>
-          <button type="button" class="sm" data-act="reading" data-reading="flat" aria-pressed="false" title="From the object down to the user, as a numbered list: each step says which steps it rests on">Object → user (numbered)</button>
-        </div>
+        <fga-choice class="seg reading-seg" role="group" aria-label="Read the steps">
+          <button type="button" class="sm" value="up" aria-pressed="true" title="From the user up to the object: each step builds on the ones before">User → object</button>
+          <button type="button" class="sm" value="down" aria-pressed="false" title="From the object down to the user, the way the walk reasons: each step, then what it rests on, nested">Object → user (nested)</button>
+          <button type="button" class="sm" value="flat" aria-pressed="false" title="From the object down to the user, as a numbered list: each step says which steps it rests on">Object → user (numbered)</button>
+        </fga-choice>
       </div>
       <ol class="steps" data-reading="up">{{range $.Data.Why}}{{template "why-step" .}}{{end}}</ol>
       <ul class="steps steps-down" data-reading="down" hidden>{{template "why-down" $.Data.WhyDown}}</ul>
@@ -161,18 +161,18 @@
     {{/* How the walk chose branches: changing it re-runs the check and redraws the graph. */}}
     <div class="walkbar">
       <span class="wlabel sm">Walk</span>
-      <div class="seg order-seg" role="group" aria-label="How the walk chooses branches (re-runs the check)">
-        <button type="button" class="sm" data-act="order" data-order="guided" aria-pressed="{{eq $order "guided"}}" title="Let the server's Check pick the deciding branch: the shortest explanation, fewest calls">Shortest</button>
-        <button type="button" class="sm" data-act="order" data-order="model" aria-pressed="{{eq $order "model"}}" title="Try branches in the order the model lists them, stopping at the first that decides, as a step-by-step evaluator would">Model order</button>
-        <button type="button" class="sm" data-act="order" data-order="all" aria-pressed="{{eq $order "all"}}" title="Evaluate every branch, so every way {{if eq .Decision "allowed"}}this user gets access{{else}}access could be granted{{end}} is shown. Uses more calls">Every path</button>
-      </div>
+      <fga-choice class="seg order-seg" role="group" aria-label="How the walk chooses branches (re-runs the check)">
+        <button type="button" class="sm" value="guided" aria-pressed="{{eq $order "guided"}}" title="Let the server's Check pick the deciding branch: the shortest explanation, fewest calls">Shortest</button>
+        <button type="button" class="sm" value="model" aria-pressed="{{eq $order "model"}}" title="Try branches in the order the model lists them, stopping at the first that decides, as a step-by-step evaluator would">Model order</button>
+        <button type="button" class="sm" value="all" aria-pressed="{{eq $order "all"}}" title="Evaluate every branch, so every way {{if eq .Decision "allowed"}}this user gets access{{else}}access could be granted{{end}} is shown. Uses more calls">Every path</button>
+      </fga-choice>
       {{if and (eq .Decision "allowed") $t.Options.AllPaths}}<span class="paths">
         {{if .Grants}}<button type="button" class="ghost sm" data-act="show-grants" aria-pressed="false" title="Highlight the tuples that grant access, on every granting path, and list them">{{.Grants}} granting tuple{{if ne .Grants 1}}s{{end}}</button>{{end}}
         {{if not .Gaps}}<span class="paths-note sm" title="Every branch was examined completely (large edge lists were ruled out by ListObjects probes), so these are all the ways this user gets access">all granting paths · exhaustive</span>
         {{else if .Grants}}<span class="paths-note partial sm">found so far · not exhaustive</span>
         {{else}}<span class="paths-note partial sm">the server allows access, but the walk found no route within its limits · not exhaustive</span>{{end}}
       </span>{{end}}
-      <p class="order-note muted sm">{{if eq $order "guided"}}{{with $t.GroupsRuledOut}}<b>{{.}} group{{if ne . 1}}s{{end}} {{if eq . 1}}was{{else}}were{{end}} not walked</b>: the server's Check says {{$t.Request.User}} is not in {{if eq . 1}}it{{else}}them{{end}}. Click one to trace why, or <button type="button" class="linkish" data-act="order" data-order="model" title="Re-run walking every group (uses more calls; large group trees may run out of budget)">walk every group</button>. {{end}}Showing the shortest explanation, not a replay of the server's evaluation{{if $t.GuidedSkips}}: {{$t.GuidedSkips}} branch{{if ne $t.GuidedSkips 1}}es were{{else}} was{{end}} skipped after the server's Check showed which branch decides. Skipped branches show the server's verdict; click one to trace it{{end}}.
+      <p class="order-note muted sm">{{if eq $order "guided"}}{{with $t.GroupsRuledOut}}<b>{{.}} group{{if ne . 1}}s{{end}} {{if eq . 1}}was{{else}}were{{end}} not walked</b>: the server's Check says {{$t.Request.User}} is not in {{if eq . 1}}it{{else}}them{{end}}. Click one to trace why, or <button type="button" class="linkish" value="model" title="Re-run walking every group (uses more calls; large group trees may run out of budget)">walk every group</button>. {{end}}Showing the shortest explanation, not a replay of the server's evaluation{{if $t.GuidedSkips}}: {{$t.GuidedSkips}} branch{{if ne $t.GuidedSkips 1}}es were{{else}} was{{end}} skipped after the server's Check showed which branch decides. Skipped branches show the server's verdict; click one to trace it{{end}}.
       {{- else if eq $order "model"}}Branches were tried in the order the model lists them, stopping at the first that decides.
       {{- else}}Every branch was evaluated; nothing was skipped.{{end}}</p>
       {{if and $t.Options.AllPaths .Gaps}}
