@@ -496,6 +496,7 @@ func TestBrowserCheckReturnKeepsView(t *testing.T) {
 	for _, how := range []string{"reloaded URL", "Check tab"} {
 		b.open(check)
 		b.waitFor("result", `document.querySelector('#check-result .facts')`)
+		b.waitFor("graph", `document.querySelector('#trace-canvas')?._cyreg?.cy?.nodes().length > 0`) // drawn after the result shows
 		b.run(chromedp.Evaluate(`document.querySelector('.player [data-act="final"]').click(); document.querySelector('#rpanel-why').scrollTop = 90;
 			document.querySelector('#trace-canvas')._cyreg.cy.zoom(1.37); void 0`, nil), chromedp.Sleep(500*time.Millisecond))
 		var before, after, href string
