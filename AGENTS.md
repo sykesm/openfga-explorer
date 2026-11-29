@@ -96,10 +96,10 @@ design tokens, defined on `:root` per theme. `css_test.go` and
   `categoricalColor` (core.js). Text on a filled color (the accent, a type
   color) is `--on-fill`. A new color token goes in both themes and in
   `contrast_test.go`.
-- **Sizes from the scales:** font sizes `--fs-*`, corners `--radius*`,
-  stacking `--z-*` (one above a layer at most). Bars over a graph, cards,
-  and the space between stacked sections use `--pad-bar`, `--pad-card`,
-  and `--stack`.
+- **Sizes from the scales:** font sizes `--fs-*`, weights `--fw-*`, corners
+  `--radius*`, stacking `--z-*` (one above a layer at most). Bars over a
+  graph, cards, and the space between stacked sections use `--pad-bar`,
+  `--pad-card`, and `--stack`.
 - **Components keep their own spacing**: padding and gaps inside buttons,
   chips, lists, and tables are local choices, as are the page gutters
   (narrower on Check, to give the graph room).

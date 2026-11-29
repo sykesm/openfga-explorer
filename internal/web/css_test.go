@@ -162,3 +162,18 @@ func TestHidingIsTheAttribute(t *testing.T) {
 		}
 	}
 }
+
+// TestFontWeights: every font weight is one of the --fw-* tokens (or
+// inherit), so emphasis comes in three steps instead of near-duplicates.
+func TestFontWeights(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ok := regexp.MustCompile(`^(var\(--fw-(normal|strong|heavy)\)|inherit)\s*$`)
+	for _, m := range regexp.MustCompile(`font-weight:\s*([^;}]+)`).FindAllSubmatch(css, -1) {
+		if !ok.Match(m[1]) {
+			t.Errorf("font-weight: %s is not a --fw-* token", m[1])
+		}
+	}
+}
