@@ -129,6 +129,9 @@ design tokens, defined on `:root` per theme. `css_test.go` and
 
 ## Tests
 
+- CI (`.github/workflows/ci.yml`) runs `make lint` and `make test` on every
+  push and pull request, with Chrome, so the browser tests run there too.
+  Keep both green locally before pushing.
 - `make test` runs everything that needs no Docker: Go tests against an
   in-process OpenFGA (`internal/fgatest`, loaded from `deploy/seed`), browser
   tests in headless Chrome (skipped without Chrome or with `-short`), and JS

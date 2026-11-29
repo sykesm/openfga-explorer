@@ -1,0 +1,50 @@
+# The checks AGENTS.md asks for before every commit, on every push and pull
+# request: make lint (gofmt, go vet, staticcheck, modernize, tsgo) and
+# make test (Go tests against an in-process OpenFGA, browser tests in
+# headless Chrome, JS unit tests). The Postgres integration tests
+# (make test-integration) need the Docker stack and are not run here.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces a running check.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to a full commit (the release in the comment).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # The app's modules and the developer tools' (tools.mod).
+          cache-dependency-path: |
+            go.sum
+            tools.sum
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      # make test skips the browser tests when it finds no Chrome; here they
+      # must run, so a missing Chrome fails the job instead.
+      - name: Chrome for the browser tests
+        run: google-chrome --version
+
+      - name: make lint
+        run: make lint
+
+      - name: make test
+        run: make test

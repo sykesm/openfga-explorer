@@ -399,6 +399,9 @@ make leaks             # secret scan of history and working tree (gitleaks, via 
 make seed-data         # regenerate deploy/seed/*.json (go run ./deploy/seed/gen)
 ```
 
+CI (`.github/workflows/ci.yml`) runs `make lint` and `make test` on every push
+and pull request.
+
 `make test` needs no Docker: `internal/fgatest` runs a real OpenFGA server
 in-process (memory datastore, the same HTTP gateway and request validation)
 loaded with `deploy/seed`. Against it run:
