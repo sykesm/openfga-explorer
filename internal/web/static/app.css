@@ -335,13 +335,15 @@ textarea { width: 100%; font-family: var(--mono); font-size: var(--fs-md); resiz
 .tag.kind-direct::before { background: var(--direct); }
 .tag.kind-derived::before { background: var(--derived); }
 .tag.kind-hybrid::before { background: var(--hybrid); }
+/* Outcome colors for a word or mark inside other text (Scenarios' ✓ and ✗,
+   the walker's and the server's verdicts in the verdict's stats). They win
+   with !important because they sit inside elements that set a color of
+   their own (.stats b, table cells), and the outcome must show. */
 .o-allowed { color: var(--allowed) !important; }
 .o-denied { color: var(--denied) !important; }
 .o-unknown { color: var(--unknown) !important; }
 .o-error { color: var(--error) !important; }
 
-/* Segmented controls: a row of buttons in one frame; the one pressed (or the
-   selected tab) is filled. */
 /* Segmented controls: one choice of a few, as buttons (aria-pressed, or
    tabs with aria-selected) or as a fieldset of radio labels (the checked
    one is selected; no script needed). */
@@ -389,8 +391,9 @@ fieldset.seg { flex-wrap: wrap; }
 }
 .itabs .tag.num { background: var(--soft); border-color: var(--line); color: var(--muted); }
 
-/* Menus opened from a <summary> button (Save to scenario, the replay bar's More). */
-/* <fga-menu> (ui.js): a <details> dropdown; the panel opens under its button, aligned right. */
+/* Menus opened from a <summary> button (<fga-menu>, ui.js: the header's
+   Context, Save to scenario, the replay bar's More): a <details> dropdown
+   whose panel opens under its button, aligned right. */
 fga-menu { display: inline-block; flex: none; }
 fga-menu > details { position: relative; }
 fga-menu > details > summary { list-style: none; cursor: pointer; }
@@ -616,6 +619,9 @@ tr.rel-target > th, tr.rel-target > td {
 /* ==== Explore ==== */
 
 /* ---- layout: the graphs, a resizer, and the side panel (<fga-split>) ---- */
+/* Graphs | 6px resizer | side panel, 440px until the person resizes it
+   (<fga-split> sets --pane-w). Collapsed, the graphs take the width and a
+   rail at the edge reopens the panel. */
 .explore-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6px var(--pane-w, 440px);
@@ -637,6 +643,9 @@ tr.rel-target > th, tr.rel-target > td {
   min-width: 0;
   border-right: 1px solid var(--line);
 }
+/* A graph keeps a usable height in short windows. Each graph and its note
+   are grouped in the markup only (display: contents): both lay out as
+   items of .canvas-wrap's column. */
 .canvas { flex: 1; min-height: 360px; background: var(--bg); }
 .canvas-stack { position: relative; display: contents; }
 .canvas-empty {
@@ -1143,6 +1152,9 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
    the right: whatever step you read, its graph is beside it. Phones show one
    at a time (.view-switch, see the 700px rules). */
 .view-switch { display: none; }
+/* Reading pane | 8px splitter | graph. The pane starts at 42% of the width
+   until the person resizes it (<fga-split> sets --pane-w, on #check-result
+   so a re-run keeps it). */
 .trace-views {
   display: grid;
   grid-template-columns: var(--pane-w, 42%) 8px minmax(0, 1fr);
@@ -1182,6 +1194,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
   min-height: 620px;
 }
 .trace-views .trace-graph-wrap { margin-left: 4px; }
+/* Below the wide-screen breakpoint, where the graph is not sized to the
+   window (--trace-h), it keeps a height a path can be read in. */
 .trace-graph-wrap .canvas { min-height: 480px; }
 .canvas-box { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
 .canvas-box > .canvas { flex: 1 1 auto; min-width: 0; }
@@ -1238,6 +1252,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
   color: var(--muted);
 }
 .player-line .scrub { flex: none; width: 120px; margin: 0; align-self: center; }
+/* Room for "step 999 / 999", in figures of one width, so the line does not
+   shift as the replay counts. */
 .player-line .step-count { flex: none; min-width: 14ch; font-variant-numeric: tabular-nums; }
 .player-line .player-status {
   flex: 1 1 auto;
@@ -1279,6 +1295,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
   word-break: break-all;
 }
 .node-detail h4 { margin: 10px 0 2px; }
+/* Labels (outcome, server, rule, why, notes, trace it) in a column that
+   fits the longest; values beside them. */
 .node-detail dl { display: grid; grid-template-columns: 70px 1fr; gap: 3px 8px; margin: 0 0 8px; }
 .node-detail dt { color: var(--muted); }
 .node-detail dd {
