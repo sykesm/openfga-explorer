@@ -107,6 +107,13 @@ design tokens, defined on `:root` per theme. `css_test.go` and
   `--pad-card`, and `--stack`.
 - **Layout of the file:** every rule takes one selector and one declaration
   per line, however short (`TestCSSLayout`).
+- **Layout holds in any type.** Fonts differ by platform (CI's Linux fonts
+  are wider than macOS's), so never size a box to fit a label in one font:
+  let it size to its content, or reserve its widest label in the same grid
+  cell (the play button, the evidence chips), and don't mark a state with
+  something that changes width (bold for the chosen segment).
+  `TestBrowserLayoutAcrossFonts` renders the pages in other typefaces,
+  sizes, and weights; add a variant to `fontVariants` to try another.
 - **Components keep their own spacing**: padding and gaps inside buttons,
   chips, lists, and tables are local choices, as are the page gutters
   (narrower on Check, to give the graph room).
