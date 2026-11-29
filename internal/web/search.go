@@ -12,6 +12,7 @@ import (
 
 	openfgav1 "github.com/openfga/api/proto/openfga/v1"
 	"github.com/sykesm/openfga-explorer/internal/fga"
+	"github.com/sykesm/openfga-explorer/internal/schema"
 	"github.com/sykesm/openfga-explorer/internal/search"
 )
 
@@ -116,6 +117,43 @@ func (r *searchResults) Places() int {
 	return n
 }
 
+// idPlaces says where IDs of a type appear in tuples, so an empty search can
+// be explained from the model: as the object of its relations that tuples
+// write, and as the user of other types' relations ("doc#viewer", with
+// "(as group#member)" for a userset or "(as user:*)" for a wildcard).
+func idPlaces(m *schema.Model, typ string) (asObject, asUser []string) {
+	t := m.Types[typ]
+	for _, rn := range t.RelationNames {
+		if t.Relations[rn].Tupleable() {
+			asObject = append(asObject, rn)
+		}
+	}
+	for _, in := range m.IncomingFor(typ) {
+		d := in.ObjectType + "#" + in.Relation
+		switch {
+		case in.UsersetRelation != "":
+			d += " (as " + typ + "#" + in.UsersetRelation + ")"
+		case in.Wildcard:
+			d += " (as " + typ + ":*)"
+		}
+		asUser = append(asUser, d)
+	}
+	return asObject, asUser
+}
+
+// sides are the sides of tuples the search looks on: "object" when IDs of
+// the type can be objects, "user" when they can be users.
+func (r searchResults) sides() []string {
+	var sides []string
+	if len(r.AsObject) > 0 {
+		sides = append(sides, "object")
+	}
+	if len(r.AsUser) > 0 {
+		sides = append(sides, "user")
+	}
+	return sides
+}
+
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	field := q.Get("field")
@@ -132,22 +170,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, v *view) {
 	typed, _ := strings.CutPrefix(q.Get(field+"_q"), typ+":")
 	res := &searchResults{Field: field, Mode: q.Get("mode"), Type: typ, Suffix: suffix, Typed: typed, Normalized: s.rule(typ).Normalize(typed)}
 	ctx := r.Context()
-	t := v.Model.Types[typ]
-	for _, rn := range t.RelationNames {
-		if t.Relations[rn].Tupleable() {
-			res.AsObject = append(res.AsObject, rn)
-		}
-	}
-	for _, in := range v.Model.IncomingFor(typ) {
-		d := in.ObjectType + "#" + in.Relation
-		switch {
-		case in.UsersetRelation != "":
-			d += " (as " + typ + "#" + in.UsersetRelation + ")"
-		case in.Wildcard:
-			d += " (as " + typ + ":*)"
-		}
-		res.AsUser = append(res.AsUser, d)
-	}
+	res.AsObject, res.AsUser = idPlaces(v.Model, typ)
 	if res.Normalized == "" {
 		res.Recent = recentOfType(q.Get("recent"), typ)
 	}
@@ -159,14 +182,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, v *view) {
 	} else {
 		// An empty prefix browses the type's instances in ID order.
 		res.Browse = res.Normalized == ""
-		var sides []string
-		if len(res.AsObject) > 0 {
-			sides = append(sides, "object")
-		}
-		if len(v.Model.IncomingFor(typ)) > 0 {
-			sides = append(sides, "user")
-		}
-		pg, err := s.search.Search(ctx, search.Query{Store: v.StoreID, Type: typ, Prefix: res.Normalized, Limit: 25, Cursor: q.Get("cursor"), Sides: sides})
+		pg, err := s.search.Search(ctx, search.Query{Store: v.StoreID, Type: typ, Prefix: res.Normalized, Limit: 25, Cursor: q.Get("cursor"), Sides: res.sides()})
 		if err != nil {
 			res.Err = err.Error()
 		} else {

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/sykesm/openfga-explorer/internal/search"
@@ -32,5 +33,34 @@ func TestSearchResultsState(t *testing.T) {
 		if got := c.r.Explain(); got != c.explain {
 			t.Errorf("%s: Explain = %v, want %v", c.name, got, c.explain)
 		}
+	}
+}
+
+// TestIDPlaces: where a type's IDs appear in tuples, which explains an
+// empty search and chooses the sides it looks on.
+func TestIDPlaces(t *testing.T) {
+	m := templateModel(t, `model
+  schema 1.1
+type user
+type group
+  relations
+    define member: [user, user:*, group#member]
+    define admin: member
+type doc
+  relations
+    define viewer: [group#member]
+`)
+	obj, user := idPlaces(m, "group")
+	if !slices.Equal(obj, []string{"member"}) {
+		t.Errorf("group as object: %v (admin is computed, so no tuple has it)", obj)
+	}
+	if !slices.Equal(user, []string{"doc#viewer (as group#member)", "group#member (as group#member)"}) {
+		t.Errorf("group as user: %v", user)
+	}
+	if obj, user := idPlaces(m, "user"); len(obj) != 0 || !slices.Contains(user, "group#member (as user:*)") {
+		t.Errorf("user: as object %v, as user %v", obj, user)
+	}
+	if got := (searchResults{AsObject: obj, AsUser: user}).sides(); !slices.Equal(got, []string{"object", "user"}) {
+		t.Errorf("sides %v", got)
 	}
 }
