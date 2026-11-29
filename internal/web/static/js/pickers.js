@@ -59,8 +59,8 @@ export class FgaPicker extends HTMLElement {
   get typeSelect() { return /** @type {HTMLSelectElement} */ ($('.picker-type', this)); }
   /** @returns {HTMLInputElement} the chosen "type:id", submitted with the form */
   get valueInput() { return /** @type {HTMLInputElement} */ ($('.picker-value', this)); }
-  /** @returns {HTMLElement} */
-  get results() { return $('.picker-results', this); }
+  /** @returns {HTMLElement} the results list (always rendered) */
+  get results() { return /** @type {HTMLElement} */ ($('.picker-results', this)); }
 
   /** Updates the ID placeholder (per-type hint) and the combobox label. */
   hint() {
@@ -156,7 +156,8 @@ class TypeCombo {
     this.input = /** @type {HTMLInputElement} */ ($('.tcombo-q', box));
     /** @type {HTMLSelectElement} */
     this.select = this.picker.typeSelect;
-    this.list = new Listbox(this.input, $('.tcombo-list', box), (v) => this.choose(v));
+    /** @type {Listbox} */
+    this.list = new Listbox(this.input, /** @type {HTMLElement} */ ($('.tcombo-list', box)), (v) => this.choose(v));
     this.input.addEventListener('focus', () => { this.input.select(); this.open(''); });
     this.input.addEventListener('click', () => { if (!this.list.open) this.open(''); });
     this.input.addEventListener('input', () => this.open(this.input.value));

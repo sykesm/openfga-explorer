@@ -188,6 +188,7 @@ function grantingChain(cy) {
   depth(root[0], new Set());
   const chain = [root[0]];
   for (let n = root[0]; ;) {
+    /** @type {any} the longest-reaching child on the path, if any */
     let next = null;
     n.outgoers('edge.flowpath').targets(':visible').forEach((/** @type {any} */ c) => {
       if (!chain.includes(c) && (!next || (longest.get(c.id()) || 0) > (longest.get(next.id()) || 0))) next = c;

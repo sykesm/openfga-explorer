@@ -33,7 +33,8 @@ class FgaTypeFinder extends HTMLElement {
     /** @type {TypeEntry[]} */
     this.index = JSON.parse($('script', this)?.textContent || '[]')
       .map((/** @type {any} */ e) => ({ label: e.t, rels: e.r || [], module: e.m || '', extendedBy: e.x || [] }));
-    this.list = new Listbox(this.input, $('.type-results', this), (t) => this.choose(t));
+    /** @type {Listbox} */
+    this.list = new Listbox(this.input, /** @type {HTMLElement} */ ($('.type-results', this)), (t) => this.choose(t));
     this.renderRecent();
     this.input.addEventListener('input', () => this.search(this.input.value));
     this.input.addEventListener('keydown', (e) => {
@@ -78,6 +79,7 @@ class FgaTypeFinder extends HTMLElement {
   search(q) {
     const count = $('.type-count', this);
     const start = $('.type-start', this);
+    if (!count || !start) return;
     if (!q.trim()) {
       this.list.show([]);
       start.hidden = false;

@@ -110,7 +110,7 @@ function loadInstance(obj) {
 /** With an instance loaded, the side panel shows just it, scrolled into view. */
 function instanceShown() {
   const panel = $('#instance-panel');
-  const inst = /** @type {HTMLElement | null} */ ($('.instance', panel));
+  const inst = $('#instance-panel .instance');
   if (inst) setInstanceFocus(true);
   // Only instances in tuples are remembered, so typos don't come back as suggestions.
   if (inst?.dataset.exists === 'true') rememberObject(inst.dataset.object || '');

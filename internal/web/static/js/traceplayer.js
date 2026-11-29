@@ -150,6 +150,7 @@ export class Player {
     this.lines = new Map();
     for (const l of $$('.tl', tree)) {
       const k = l.dataset.node;
+      if (!k) continue;
       if (!this.lines.has(k)) this.lines.set(k, []);
       this.lines.get(k)?.push(l);
     }

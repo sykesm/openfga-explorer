@@ -20,10 +20,12 @@ and for explaining check decisions. Go + htmx, server-rendered.
   is no TypeScript source. `make lint` checks those types with tsgo
   (Microsoft's Go port of TypeScript, pinned in `tools.mod`) using
   `internal/web/jsconfig.json`, which editors read too; `globals.d.ts` types
-  the vendored htmx and Cytoscape globals. `$` returns `HTMLElement | null`,
-  so check for null, and cast what you read as an input, select or button
-  (`/** @type {HTMLInputElement} */ ($(…))`). `internal/web/package.json`
-  only marks the modules as ES modules for `node --test`.
+  the vendored htmx and Cytoscape globals. The check is strict: `$` returns
+  `HTMLElement | null`, so check for null where a part can be missing, cast
+  one the server always renders, and cast what you read as an input, select
+  or button (`/** @type {HTMLInputElement} */ ($(…))`).
+  `internal/web/package.json` only marks the modules as ES modules for
+  `node --test`.
 - **Stateless server.** Nothing about a person's work is kept between requests
   (drafts live in the browser; scenario runs start and discard an in-memory
   engine per request), so replicas scale horizontally. Rate limits and caches

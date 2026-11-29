@@ -25,6 +25,7 @@ function highlightTuples(article, tuples, on) {
 async function capture(btn) {
   const v = /** @type {HTMLElement} */ (btn.closest('.verdict'));
   const msg = $('.capture-msg', v);
+  if (!msg) return;
   const body = new URLSearchParams({
     user: v.dataset.user || '', relation: v.dataset.relation || '', object: v.dataset.object || '',
     context: v.dataset.context || '', contextual: v.dataset.contextual || '',

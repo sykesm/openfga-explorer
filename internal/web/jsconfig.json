@@ -1,12 +1,13 @@
 // Type-checks the browser modules from their JSDoc: make lint runs tsgo
-// (tools.mod) with this file, and editors read it too. Not strict yet: cast
-// and check for null where the code relies on an element, as AGENTS.md says.
+// (tools.mod) with this file, and editors read it too. Strict: a lookup
+// that can miss is checked for null, and one the server always renders is
+// cast, as AGENTS.md says.
 {
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
     "noEmit": true,
-    "strict": false,
+    "strict": true,
     "target": "es2022",
     "module": "esnext",
     "moduleResolution": "bundler",

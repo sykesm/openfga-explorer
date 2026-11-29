@@ -19,7 +19,8 @@ import { initShortcuts } from './shortcuts.js';
 import { initTrace } from './trace.js';
 import { initChoices, initMenus, initMoreLists, initRequestErrors, initSplits, initTabs } from './ui.js';
 
-if (window.cytoscape && window.cytoscapeDagre) {
+// Both vendored scripts load before this module; the check guards a failed load.
+if (typeof cytoscape === 'function' && window.cytoscapeDagre) {
   try { cytoscape.use(cytoscapeDagre); } catch { /* already registered */ }
 }
 
