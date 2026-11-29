@@ -2064,15 +2064,35 @@ fga-picker .picker-q {
 .player {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: var(--pad-bar);
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
-/* The play button changes text as the replay runs; a fixed width keeps the
-   bar (and the graph under it) from reflowing. */
+/* The play button changes its label as the replay runs (Replay walk, Pause,
+   Resume). Hidden copies of the widest labels share the label's grid cell,
+   so the button is as wide as the widest in any font and never resizes
+   (which would move the rest of the bar). */
 .player [data-act="play"] {
-  min-width: 8.5em;
+  display: inline-grid;
+}
+.player [data-act="play"] > .play-label,
+.player [data-act="play"]::before,
+.player [data-act="play"]::after {
+  grid-area: 1 / 1;
+}
+/* The label spans the cell, its text centered, so its box stays put as the
+   text changes. */
+.player [data-act="play"] > .play-label {
+  text-align: center;
+}
+.player [data-act="play"]::before {
+  content: "❚❚ Pause";
+  visibility: hidden;
+}
+.player [data-act="play"]::after {
+  content: "▶ Replay walk";
+  visibility: hidden;
 }
 /* Where the replay is, on one line in the bar (so the graph gets the
    height): the scrubber, the step, then the status, cut short with its full
@@ -2081,7 +2101,7 @@ fga-picker .picker-q {
    count changes. */
 .player-line {
   flex: 1 1 6ch;
-  min-width: calc(120px + 15ch);
+  min-width: calc(96px + 15ch);
   min-height: 1lh;
   display: flex;
   gap: .5ch;
@@ -2090,7 +2110,7 @@ fga-picker .picker-q {
 }
 .player-line .scrub {
   flex: none;
-  width: 120px;
+  width: 96px;
   margin: 0;
   align-self: center;
 }
@@ -2386,11 +2406,14 @@ fga-picker .picker-q {
 .facts .ev > .evbody {
   overflow-wrap: anywhere;
 }
-/* Same width for every kind (fits TUPLE), so the evidence reads as a column. */
+/* Same width for every kind, so the evidence reads as a column: in the
+   monospace font, five characters (TUPLE, the longest) with their letter
+   spacing, plus the padding and border, whatever the font's metrics. */
 .fk {
   display: inline-block;
   box-sizing: border-box;
-  min-width: 4.75em;
+  width: calc(5ch + 5 * .03em + 14px);
+  font-family: var(--mono);
   text-align: center;
   font-size: var(--fs-xs);
   line-height: 14px;

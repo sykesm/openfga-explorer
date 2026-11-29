@@ -414,7 +414,7 @@ export class Player {
       if (scrub.value !== String(i)) scrub.value = String(i);
       scrub.setAttribute('aria-valuetext', `step ${i} of ${n}`);
     }
-    setText($('.player [data-act="play"]', this.root), playing ? '❚❚ Pause' : (this.i > 0 && !done ? '▶ Resume' : '▶ Replay walk'));
+    setText($('.player [data-act="play"] .play-label', this.root), playing ? '❚❚ Pause' : (this.i > 0 && !done ? '▶ Resume' : '▶ Replay walk'));
     const status = $('.player-status', this.root);
     if (!status) return;
     let text;
