@@ -110,6 +110,9 @@ func Run(ctx context.Context, d *Document, base *openfgav1.AuthorizationModel) (
 	return r, nil
 }
 
+// runTest runs one test in a fresh store of the in-memory engine: its tuples
+// (and the shared ones), then its check, list-objects and list-users
+// assertions, counting what passed.
 func runTest(ctx context.Context, engine *server.Server, model *openfgav1.AuthorizationModel, sm *schema.Model, ev *cond.Evaluator, shared []Tuple, t Test) TestReport {
 	tr := TestReport{Name: t.Name, Description: t.Description}
 	for _, tp := range shared {
@@ -118,37 +121,57 @@ func runTest(ctx context.Context, engine *server.Server, model *openfgav1.Author
 	for _, tp := range t.Tuples {
 		tr.Tuples = append(tr.Tuples, TupleReport{Tuple: tp})
 	}
-	fail := func(err error) TestReport {
+	store, modelID, err := sandbox(ctx, engine, model, tr.Tuples)
+	if err != nil {
 		tr.Err = err.Error()
 		tr.Failed = 1
 		return tr
 	}
+	runChecks(ctx, engine, sm, ev, store, modelID, t.Check, &tr)
+	runListObjects(ctx, engine, store, modelID, t.ListObjects, &tr)
+	runListUsers(ctx, engine, store, modelID, t.ListUsers, &tr)
+	for _, c := range tr.Checks {
+		count(&tr, c.Pass)
+	}
+	for _, s := range append(append([]SetResult{}, tr.ListObjects...), tr.ListUsers...) {
+		count(&tr, s.Pass)
+	}
+	return tr
+}
+
+// sandbox creates a store in the engine with the model and the tuples
+// (written 100 at a time), and returns the store and model IDs.
+func sandbox(ctx context.Context, engine *server.Server, model *openfgav1.AuthorizationModel, tuples []TupleReport) (store, modelID string, err error) {
 	st, err := engine.CreateStore(ctx, &openfgav1.CreateStoreRequest{Name: "scenario"})
 	if err != nil {
-		return fail(err)
+		return "", "", err
 	}
 	wm, err := engine.WriteAuthorizationModel(ctx, &openfgav1.WriteAuthorizationModelRequest{StoreId: st.GetId(),
 		SchemaVersion: model.GetSchemaVersion(), TypeDefinitions: model.GetTypeDefinitions(), Conditions: model.GetConditions()})
 	if err != nil {
-		return fail(fmt.Errorf("the model: %w", err))
+		return "", "", fmt.Errorf("the model: %w", err)
 	}
-	keys := make([]*openfgav1.TupleKey, 0, len(tr.Tuples))
-	for _, tp := range tr.Tuples {
+	keys := make([]*openfgav1.TupleKey, 0, len(tuples))
+	for _, tp := range tuples {
 		k, err := tp.key()
 		if err != nil {
-			return fail(err)
+			return "", "", err
 		}
 		keys = append(keys, k)
 	}
 	for i := 0; i < len(keys); i += 100 {
 		if _, err := engine.Write(ctx, &openfgav1.WriteRequest{StoreId: st.GetId(), AuthorizationModelId: wm.GetAuthorizationModelId(),
 			Writes: &openfgav1.WriteRequestWrites{TupleKeys: keys[i:min(i+100, len(keys))]}}); err != nil {
-			return fail(fmt.Errorf("tuples %d–%d: %w", i+1, min(i+100, len(keys)), err))
+			return "", "", fmt.Errorf("tuples %d–%d: %w", i+1, min(i+100, len(keys)), err)
 		}
 	}
-	store, modelID := st.GetId(), wm.GetAuthorizationModelId()
+	return st.GetId(), wm.GetAuthorizationModelId(), nil
+}
 
-	for _, c := range t.Check {
+// runChecks runs the check assertions: every user, object and relation each
+// names, explained as the explorer would (explain).
+func runChecks(ctx context.Context, engine *server.Server, sm *schema.Model, ev *cond.Evaluator, store, modelID string, checks []Check, tr *TestReport) {
+	for _, c := range checks {
 		users, objects := c.Users, c.Objects
 		if c.User != "" {
 			users = []string{c.User}
@@ -164,14 +187,19 @@ func runTest(ctx context.Context, engine *server.Server, model *openfgav1.Author
 					if err != nil {
 						res.Err = "context: " + err.Error()
 					} else {
-						explain(ctx, engine, sm, ev, store, modelID, reqCtx, &res, &tr)
+						explain(ctx, engine, sm, ev, store, modelID, reqCtx, &res, tr)
 					}
 					tr.Checks = append(tr.Checks, res)
 				}
 			}
 		}
 	}
-	for _, lo := range t.ListObjects {
+}
+
+// runListObjects runs the list-objects assertions. Once a call fails, the
+// block's remaining relations report the same error.
+func runListObjects(ctx context.Context, engine *server.Server, store, modelID string, lists []ListObjects, tr *TestReport) {
+	for _, lo := range lists {
 		reqCtx, err := toStruct(lo.Context)
 		for _, rel := range sortedKeys(lo.Assertions) {
 			res := SetResult{Subject: lo.User, Relation: rel, Expected: sorted(lo.Assertions[rel])}
@@ -186,7 +214,12 @@ func runTest(ctx context.Context, engine *server.Server, model *openfgav1.Author
 			tr.ListObjects = append(tr.ListObjects, compare(res, err))
 		}
 	}
-	for _, lu := range t.ListUsers {
+}
+
+// runListUsers runs the list-users assertions. Once a call fails, the
+// block's remaining relations report the same error.
+func runListUsers(ctx context.Context, engine *server.Server, store, modelID string, lists []ListUsers, tr *TestReport) {
+	for _, lu := range lists {
 		reqCtx, err := toStruct(lu.Context)
 		typ, id, _ := schema.SplitObject(lu.Object)
 		var filters []*openfgav1.UserTypeFilter
@@ -209,13 +242,6 @@ func runTest(ctx context.Context, engine *server.Server, model *openfgav1.Author
 			tr.ListUsers = append(tr.ListUsers, compare(res, err))
 		}
 	}
-	for _, c := range tr.Checks {
-		count(&tr, c.Pass)
-	}
-	for _, s := range append(append([]SetResult{}, tr.ListObjects...), tr.ListUsers...) {
-		count(&tr, s.Pass)
-	}
-	return tr
 }
 
 func count(tr *TestReport, pass bool) {
