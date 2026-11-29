@@ -152,7 +152,9 @@ h3 .muted { text-transform: none; letter-spacing: 0; font-weight: 400; margin-le
 ul.plain { list-style: none; padding: 0; margin: 0; }
 .muted { color: var(--muted); }
 .sm { font-size: var(--fs-sm); }
-.hidden { display: none !important; }
+/* Parts of the Explore canvas that belong to one graph show only with it
+   (.canvas-wrap[data-showing], explore.js). */
+.canvas-wrap[data-showing="schema"] [data-for="instances"], .canvas-wrap[data-showing="instances"] [data-for="schema"] { display: none; }
 .empty { color: var(--muted); padding: 8px 0; }
 .empty.sm { padding: 0; font-size: var(--fs-sm); }
 .errc { color: var(--denied); }

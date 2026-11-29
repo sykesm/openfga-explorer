@@ -118,7 +118,7 @@ export function focusType(t) {
     far.style('display', 'none');
     hood2.not(hood1).addClass('faded');
     n.addClass('sel');
-    $('.canvas-bar [data-act="show-all-types"]')?.classList.toggle('hidden', far.nodes().length === 0);
+    { const b = $('.canvas-bar [data-act="show-all-types"]'); if (b) b.hidden = far.nodes().length === 0; }
   });
   schemaPrompt(false);
   schemaNote(capped ? `${t} is linked to ${capped} types; showing the ${MAX_NEIGHBORS} best connected. Choose one of them, or search on the right.` : '');
@@ -155,7 +155,7 @@ export function showAllTypes() {
     subLayout = false;
     schemaCy.layout(dagre('LR', { rankSep: 150, nodeSep: 40, fit: false })).run();
   }
-  $('.canvas-bar [data-act="show-all-types"]')?.classList.add('hidden');
+  { const b = $('.canvas-bar [data-act="show-all-types"]'); if (b) b.hidden = true; }
   fitView(schemaCy);
 }
 
@@ -180,7 +180,7 @@ export function initSchemaGraph(container, data, on) {
   if (large) {
     schemaCy.elements().style('display', 'none');
     subLayout = true;
-    $('.canvas-bar [data-act="show-all-types"]')?.classList.remove('hidden');
+    { const b = $('.canvas-bar [data-act="show-all-types"]'); if (b) b.hidden = false; }
     schemaPrompt(true);
   } else fitView(schemaCy);
   if (byModule) colorByModule(true);

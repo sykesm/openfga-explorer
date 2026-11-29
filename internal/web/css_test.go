@@ -137,3 +137,28 @@ func TestCornerRadii(t *testing.T) {
 		}
 	}
 }
+
+// TestHidingIsTheAttribute: things are hidden with the hidden attribute
+// only, never a "hidden" class: htmx puts back the server's classes when it
+// settles a swap, and one way to hide is easier to follow than two.
+func TestHidingIsTheAttribute(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if regexp.MustCompile(`\.hidden\b`).Match(css) {
+		t.Error("app.css styles a .hidden class")
+	}
+	files, _ := filepath.Glob("static/js/*.js")
+	tpls, _ := filepath.Glob("templates/*.html")
+	class := regexp.MustCompile(`classList\.(add|remove|toggle)\('hidden'|class="[^"]*\bhidden\b|\}\} ?hidden\{\{end\}\}"`)
+	for _, f := range append(files, tpls...) {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m := class.Find(b); m != nil {
+			t.Errorf("%s hides with a class: %s", f, m)
+		}
+	}
+}

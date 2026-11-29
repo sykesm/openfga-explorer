@@ -1,6 +1,7 @@
 {{define "explore"}}{{template "head" .}}
 <fga-split class="explore-layout" data-pane="end" data-key="side" data-min="320" data-large="{{.Data.Large}}" data-expand-max="{{.Data.ExpandMax}}"{{with .Data.Modules}} data-modules="{{range $i, $m := .}}{{if $i}},{{end}}{{$m.Name}}{{end}}"{{end}}>
-  <section class="canvas-wrap">
+  {{/* data-showing names the graph shown; [data-for] parts show only with theirs (app.css). */}}
+  <section class="canvas-wrap" data-showing="schema">
     <div class="canvas-bar">
       <fga-tabs class="seg" id="graph-tabs" role="tablist" aria-label="Graph">
         <button type="button" data-tab="schema" role="tab" id="tab-schema" aria-controls="schema-canvas" aria-selected="true">Type graph</button>
@@ -8,7 +9,7 @@
       </fga-tabs>
       <span class="spacer"></span>
       {{if .Data.Modules}}<label class="sm color-mod" title="Color each type by the module that defines it"><input type="checkbox" data-act="color-modules"> color by module</label>{{end}}
-      <button type="button" class="ghost hidden" data-act="show-all-types" title="Show every type, not just the selected type's neighborhood">{{if .Data.Large}}Draw all types{{else}}Show all types{{end}}</button>
+      <button type="button" class="ghost" data-act="show-all-types" hidden title="Show every type, not just the selected type's neighborhood">{{if .Data.Large}}Draw all types{{else}}Show all types{{end}}</button>
       {{if .Data.ExpandMax}}<button type="button" class="ghost" data-act="expand-hop" title="Instance graph: expand the open instance's neighbors that are not expanded yet (up to {{.Data.ExpandMax}}); again for the next ring. Shift+click a node to expand just it, or right-click it for more.">+1 hop</button>{{end}}
       <button type="button" class="ghost" data-act="remove-leaves" title="Instance graph: remove instances with one edge that are not expanded or open (the fringe +1 hop leaves); again for the next layer">Remove leaves</button>
       <button type="button" class="ghost" data-act="fit">Fit</button>
@@ -30,7 +31,7 @@
     </div>
     <button type="button" class="panel-rail" data-act="toggle-pane" aria-controls="explore-side" aria-expanded="true" title="Show the side panel (T)">‹ Types &amp; instances</button>
     <div class="canvas-stack">
-      <p id="instance-note" class="canvas-note" role="status" hidden><span class="note-text"></span> <button type="button" class="linkish sm" data-act="undo" hidden>Undo</button></p>
+      <p id="instance-note" class="canvas-note" role="status" data-for="instances" hidden><span class="note-text"></span> <button type="button" class="linkish sm" data-act="undo" hidden>Undo</button></p>
       <div id="instance-canvas" class="canvas" role="tabpanel" hidden aria-labelledby="tab-instances"></div>
       <div id="node-menu" class="node-menu" role="menu" aria-labelledby="node-menu-title" hidden>
         <p class="nm-title" id="node-menu-title"></p>
@@ -42,7 +43,7 @@
         <button type="button" role="menuitem" data-node-act="leaves">Remove leaves around it</button>
         <button type="button" role="menuitem" data-node-act="remove">Remove from graph</button>
       </div>
-      <div id="instance-empty" class="canvas-empty hidden" role="status">
+      <div id="instance-empty" class="canvas-empty" role="status" hidden>
         <h2>The instance graph is empty</h2>
         <p class="ce-msg">It fills in as you open instances: each one adds its edges, and clicking a node walks to it.</p>
         <button type="button" class="primary" data-act="start-picking">Choose a type</button>
@@ -55,7 +56,7 @@
       <span><i class="ln ttu"></i>“X from Y” traversal</span>
       <span class="mod-legend" hidden></span>
     </div>
-    <div class="legend hidden" data-for="instances">
+    <div class="legend" data-for="instances">
       <span>edges point from user → object</span>
       <span><i class="nd count"></i>many edges (click to choose)</span>
       <span>{{if .Data.ExpandMax}}click: open · ⇧ click: expand · right-click: more{{else}}click a node to explore it{{end}}</span>

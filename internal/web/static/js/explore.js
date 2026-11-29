@@ -46,8 +46,8 @@ function canvasShown(which) {
   // instance (kept, not discarded) on the instance graph.
   $('#explore-side')?.classList.toggle('on-schema', which === 'schema');
   setInstanceFocus(which === 'instances' && !!$('#instance-panel .instance'));
-  $$('.canvas-wrap .legend').forEach((l) => l.classList.toggle('hidden', l.dataset.for !== which));
-  $('#instance-note')?.classList.toggle('hidden', which !== 'instances');
+  const wrap = /** @type {HTMLElement | null} */ ($('.canvas-wrap'));
+  if (wrap) wrap.dataset.showing = which; // the legend and notes for the other graph hide (app.css)
   const cy = which === 'schema' ? graphs.schema : graphs.inst;
   if (cy) { cy.resize(); if (!wasFitted(cy) && cy.elements(':visible').length) fitView(cy); }
   updateEmpty();

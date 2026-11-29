@@ -155,7 +155,7 @@ export function updateEmpty() {
   const box = $('#instance-empty');
   if (!box || !graphs.inst) return;
   const showing = !(/** @type {HTMLElement} */ ($('#instance-canvas')).hidden);
-  box.classList.toggle('hidden', !(showing && graphs.inst.nodes().length === 0));
+  box.hidden = !(showing && graphs.inst.nodes().length === 0);
   const type = $('#type-panel [data-selected-type]')?.dataset.selectedType;
   const btn = $('[data-act="start-picking"]', box);
   const msg = $('.ce-msg', box);

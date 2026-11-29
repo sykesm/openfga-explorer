@@ -264,7 +264,7 @@ func TestBrowserLargeModel(t *testing.T) {
 	b.run(emulation.SetDeviceMetricsOverride(1100, 900, 1, false))
 	b.waitFor("narrow", `innerWidth === 1100`)
 	overlaps := eval[string](b, `(() => {
-		const els = [...document.querySelectorAll('.canvas-bar > :not(.spacer):not(.hidden), .canvas-bar .seg button')].filter((e) => e.offsetParent);
+		const els = [...document.querySelectorAll('.canvas-bar > :not(.spacer):not([hidden]), .canvas-bar .seg button')].filter((e) => e.offsetParent);
 		const bad = [];
 		for (const e of els) if (e.scrollWidth > e.clientWidth + 1) bad.push('clipped ' + e.textContent.trim());
 		const boxes = els.filter((e) => !e.matches('.seg')).map((e) => [e, e.getBoundingClientRect()]);
@@ -455,7 +455,7 @@ func TestBrowserExploreClearKeepsOpenInstance(t *testing.T) {
 	b.waitFor("hop", `document.querySelector('#instance-note .note-text').textContent.startsWith('Added')`)
 	b.run(chromedp.Click(`.canvas-bar [data-act="clear"]`, chromedp.ByQuery))
 	b.waitFor("cleared to the open instance", own+`.length && `+own+`.hasClass('current') && `+cy+`.edges().length === `+fmt.Sprint(panelEdges))
-	if eval[bool](b, `!document.querySelector('#instance-empty').classList.contains('hidden')`) {
+	if eval[bool](b, `!document.querySelector('#instance-empty').hidden`) {
 		t.Error("the graph says it is empty, with the open instance on it")
 	}
 	// Taken off the graph: Expand neighbors puts it back and expands around it.
@@ -916,4 +916,29 @@ func TestBrowserTypeComboEnter(t *testing.T) {
 		t.Errorf("choosing a type with Enter submitted the check form %d time(s)", n)
 	}
 	b.checkClean("type combo enter")
+}
+
+// TestBrowserExploreCanvasParts: the legend and notes that belong to one
+// graph show only while it does (data-showing, data-for), and the instance
+// note keeps its own hidden state underneath.
+func TestBrowserExploreCanvasParts(t *testing.T) {
+	x := newTestExplorer(t)
+	b := newBrowser(t, x)
+	b.open("~/explore?type=document&id=doc-0007")
+	b.waitFor("instance panel", `document.querySelector('#instance-panel .instance')`)
+	b.settled()
+	shown := `(sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none'; }`
+	state := `(() => { const s = ` + shown + `; return [s('.legend[data-for="schema"]'), s('.legend[data-for="instances"]'), s('#instance-note')].join(); })()`
+	b.run(chromedp.Click(`#tab-instances`, chromedp.ByQuery))
+	b.run(chromedp.Click(`#instance-panel [data-act="expand-hop"]`, chromedp.ByQuery))
+	b.waitFor("note", `document.querySelector('#instance-note .note-text').textContent.startsWith('Added')`)
+	if got := eval[string](b, state); got != "false,true,true" {
+		t.Errorf("on the instance graph (schema legend, instance legend, note) = %s, want false,true,true", got)
+	}
+	b.run(chromedp.Click(`#tab-schema`, chromedp.ByQuery))
+	b.waitFor("type graph", `document.querySelector('.canvas-wrap').dataset.showing === 'schema'`)
+	if got := eval[string](b, state); got != "true,false,false" {
+		t.Errorf("on the type graph = %s, want true,false,false", got)
+	}
+	b.checkClean("canvas parts")
 }

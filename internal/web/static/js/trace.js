@@ -503,7 +503,8 @@ function wirePlayer(t, { cy, player }, replay) {
   if (focus) {
     focus.checked = store.get('focusPath', true);
     flow.focus = focus.checked;
-    focus.closest('label')?.classList.toggle('hidden', !flow.active);
+    const row = focus.closest('label');
+    if (row) row.hidden = !flow.active;
     focus.addEventListener('change', () => {
       store.set('focusPath', focus.checked);
       flow.focus = focus.checked;
