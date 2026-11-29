@@ -28,8 +28,10 @@ test-short:
 
 # JS unit tests: Node 18+, nothing to install (internal/web/package.json only
 # marks the modules as ES modules).
+# The test files, not their directory: Node 22 reads node --test's
+# arguments as patterns, and a bare directory matches nothing.
 test-js:
-	node --test internal/web/jstest/
+	node --test internal/web/jstest/*.test.js
 
 # Against the Docker stack (make up seed): the Postgres datastore and search
 # tests, and the walker/server comparison against a real deployment.
