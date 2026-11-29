@@ -54,11 +54,11 @@ export class FgaPicker extends HTMLElement {
   get field() { return this.dataset.field || ''; }
   get mode() { return this.dataset.mode || ''; }
   /** @returns {HTMLInputElement} the ID search box */
-  get q() { return $('.picker-q', this); }
+  get q() { return /** @type {HTMLInputElement} */ ($('.picker-q', this)); }
   /** @returns {HTMLSelectElement} the type: the source of truth, even under a combobox */
-  get typeSelect() { return $('.picker-type', this); }
+  get typeSelect() { return /** @type {HTMLSelectElement} */ ($('.picker-type', this)); }
   /** @returns {HTMLInputElement} the chosen "type:id", submitted with the form */
-  get valueInput() { return $('.picker-value', this); }
+  get valueInput() { return /** @type {HTMLInputElement} */ ($('.picker-value', this)); }
   /** @returns {HTMLElement} */
   get results() { return $('.picker-results', this); }
 
@@ -66,7 +66,7 @@ export class FgaPicker extends HTMLElement {
   hint() {
     const opt = this.typeSelect?.selectedOptions[0];
     if (this.q) this.q.placeholder = opt?.dataset.hint || 'type an ID or prefix…';
-    const combo = $('.tcombo-q', this);
+    const combo = /** @type {HTMLInputElement | null} */ ($('.tcombo-q', this));
     if (combo && document.activeElement !== combo) combo.value = opt?.textContent || '';
   }
 
@@ -153,7 +153,7 @@ class TypeCombo {
   constructor(box) {
     this.picker = /** @type {FgaPicker} */ (box.closest('fga-picker'));
     /** @type {HTMLInputElement} */
-    this.input = $('.tcombo-q', box);
+    this.input = /** @type {HTMLInputElement} */ ($('.tcombo-q', box));
     /** @type {HTMLSelectElement} */
     this.select = this.picker.typeSelect;
     this.list = new Listbox(this.input, $('.tcombo-list', box), (v) => this.choose(v));

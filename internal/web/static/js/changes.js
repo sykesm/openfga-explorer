@@ -8,9 +8,9 @@ export function initChanges() {
   const form = $('#changes-form');
   if (!form) return;
   // Custom times are entered (and shown) in the browser's timezone.
-  for (const tz of $$('.tz-offset')) tz.value = String(new Date().getTimezoneOffset());
+  for (const tz of $$('.tz-offset')) /** @type {HTMLInputElement} */ (tz).value = String(new Date().getTimezoneOffset());
   const sync = () => {
-    const range = $('input[name="range"]:checked', form)?.value;
+    const range = /** @type {HTMLInputElement | null} */ ($('input[name="range"]:checked', form))?.value;
     const custom = $('.custom-range', form);
     if (custom) custom.hidden = range !== 'custom';
   };

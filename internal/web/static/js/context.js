@@ -21,9 +21,9 @@ function setSharedContext(text, { fromForm = false } = {}) {
   store.set(key(), t);
   const badge = $('.ctx-badge');
   if (badge) badge.hidden = !t;
-  const pop = $('.ctx-text');
+  const pop = /** @type {HTMLTextAreaElement | null} */ ($('.ctx-text'));
   if (pop && pop.value !== t && document.activeElement !== pop) pop.value = t;
-  const field = $('#check-form textarea[name="context"]');
+  const field = /** @type {HTMLTextAreaElement | null} */ ($('#check-form textarea[name="context"]'));
   if (field && !fromForm && field.value !== t) {
     field.value = t;
     field.dispatchEvent(new Event('input', { bubbles: true })); // the form saves itself
@@ -31,7 +31,7 @@ function setSharedContext(text, { fromForm = false } = {}) {
 }
 
 export function initContext() {
-  const field = $('#check-form textarea[name="context"]');
+  const field = /** @type {HTMLTextAreaElement | null} */ ($('#check-form textarea[name="context"]'));
   if (field) {
     if (field.value.trim()) setSharedContext(field.value, { fromForm: true }); // a link's context wins
     else if (sharedContext()) field.value = sharedContext();

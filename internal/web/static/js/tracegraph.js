@@ -30,6 +30,7 @@ function markedLabel(e, short = false) {
 export function traceStyle(p) {
   /** @type {Record<string, string>} */
   const oc = { allowed: p.allowed, denied: p.denied, unknown: p.unknown, error: p.error, skipped: p.skipped };
+  /** @type {{ selector: string, style: Record<string, unknown> }[]} Cytoscape's stylesheet */
   const s = [
     { selector: 'node', style: {
       shape: 'round-rectangle', label: (/** @type {any} */ e) => markedLabel(e), 'text-wrap': 'wrap', 'font-size': 11, color: p.fg, 'text-valign': 'center',

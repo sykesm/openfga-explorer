@@ -72,7 +72,7 @@ function selectType(t, { loadPanel = true, browse = true } = {}) {
   markType(t);
   focusType(t);
   const panel = $('#type-panel');
-  if (loadPanel && panel && panel.querySelector('[data-selected-type]')?.dataset.selectedType !== t) {
+  if (loadPanel && panel && $('[data-selected-type]', panel)?.dataset.selectedType !== t) {
     return load(`${base()}/explore/type?type=${encodeURIComponent(t)}`, panel).then(() => { updateEmpty(); saveExplore(); });
   }
   return Promise.resolve();
@@ -232,7 +232,7 @@ function goToRelation(...targets) {
  * @param {...Element} els
  */
 function markRelation(...els) {
-  const marked = $$('.rel-target');
+  const marked = /** @type {Element[]} */ ($$('.rel-target'));
   if (marked.length === els.length && els.every((el) => marked.includes(el))) return;
   marked.forEach((x) => x.classList.remove('rel-target', 'rel-arrive'));
   els.forEach((el) => el.classList.add('rel-target'));

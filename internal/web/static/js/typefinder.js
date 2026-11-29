@@ -29,7 +29,7 @@ class FgaTypeFinder extends HTMLElement {
     if (this.wired) return;
     this.wired = true;
     /** @type {HTMLInputElement} */
-    this.input = $('.type-q', this);
+    this.input = /** @type {HTMLInputElement} */ ($('.type-q', this));
     /** @type {TypeEntry[]} */
     this.index = JSON.parse($('script', this)?.textContent || '[]')
       .map((/** @type {any} */ e) => ({ label: e.t, rels: e.r || [], module: e.m || '', extendedBy: e.x || [] }));

@@ -20,7 +20,7 @@ function highlightTuples(article, tuples, on) {
 /**
  * Adds the shown check to the Scenarios draft (kept in this browser): the
  * server builds the test from the check and merges it into the draft.
- * @param {HTMLElement} btn
+ * @param {HTMLButtonElement} btn
  */
 async function capture(btn) {
   const v = /** @type {HTMLElement} */ (btn.closest('.verdict'));
@@ -30,7 +30,7 @@ async function capture(btn) {
     context: v.dataset.context || '', contextual: v.dataset.contextual || '',
     draft: store.get(draftKey(), '') || '',
   });
-  if ($('[data-act="capture-mask"]', v)?.checked) body.set('mask', '1');
+  if (/** @type {HTMLInputElement | null} */ ($('[data-act="capture-mask"]', v))?.checked) body.set('mask', '1');
   btn.disabled = true;
   msg.textContent = 'adding…';
   try {
@@ -53,7 +53,7 @@ async function capture(btn) {
 export function initScenarios() {
   document.addEventListener('click', (e) => {
     const b = e.target instanceof Element && e.target.closest('.verdict [data-act="capture"]');
-    if (b instanceof HTMLElement) capture(b);
+    if (b instanceof HTMLButtonElement) capture(b);
   });
   const form = $('#scenario-form');
   if (!form) return;

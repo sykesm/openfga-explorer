@@ -43,11 +43,11 @@ function saveCheck({ ran } = {}) {
  * @param {string} [relation] the relation to select (default: the current one)
  */
 function refreshRelations(relation) {
-  const sel = $('#relation-select');
+  const sel = /** @type {HTMLSelectElement | null} */ ($('#relation-select'));
   if (!sel) return Promise.resolve();
   const q = new URLSearchParams({
-    object_type: $('select[name="object_type"]')?.value || '',
-    user_type: $('select[name="user_type"]')?.value || '',
+    object_type: /** @type {HTMLSelectElement | null} */ ($('select[name="object_type"]'))?.value || '',
+    user_type: /** @type {HTMLSelectElement | null} */ ($('select[name="user_type"]'))?.value || '',
     relation: relation ?? sel.value,
   });
   return load(`${base()}/relations?${q}`, sel);
@@ -136,7 +136,7 @@ function traceUser(btn) {
   const f = form();
   if (!f) return;
   picker('#check-form', 'user')?.set(btn.dataset.user || '', btn.dataset.text || '');
-  relist = $('#rpanel-others select[name="user_type"]')?.value || null;
+  relist = /** @type {HTMLSelectElement | null} */ ($('#rpanel-others select[name="user_type"]'))?.value || null;
   saveCheck();
   htmx.trigger(f, 'submit');
   window.scrollTo({ top: 0 });
@@ -148,7 +148,7 @@ function reopenOthers() {
   const list = $('#rpanel-others form.whohas');
   if (list) {
     tabsOf('#rtab-others')?.select('others');
-    const sel = $('select[name="user_type"]', list);
+    const sel = /** @type {HTMLSelectElement | null} */ ($('select[name="user_type"]', list));
     if (sel) sel.value = relist;
     htmx.trigger(list, 'submit');
   }
@@ -206,8 +206,8 @@ function onClick(e) {
     case 'bigger':
       rerun((f) => {
         for (const [name, cap] of /** @type {[string, number][]} */ ([['max_calls', 5000], ['max_fanout', 1000], ['probe_limit', 1000]])) {
-          const el = $(`input[name="${name}"]`, f);
-          if (el) el.value = Math.min(cap, (+el.value || +el.defaultValue) * 4);
+          const el = /** @type {HTMLInputElement | null} */ ($(`input[name="${name}"]`, f));
+          if (el) el.value = String(Math.min(cap, (+el.value || +el.defaultValue) * 4));
         }
       });
       break;
