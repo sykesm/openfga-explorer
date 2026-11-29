@@ -111,78 +111,22 @@ func (g *Graph) markGrantingPath() {
 // granting path is hidden. Call after markGrantingPath.
 func (g *Graph) folds(minFailed int) []Fold {
 	ix := g.index()
-	type found struct {
-		Fold
-		orig map[string]bool
-	}
-	var all []*found
+	var all []*foldCandidate
 	for _, el := range g.Elements {
 		if el.Group != "nodes" {
 			continue
 		}
 		parent := el.id()
-		var failed []int
-		for _, ei := range ix.out[parent] {
-			e := &g.Elements[ei]
-			t := ix.node(e.Data.Target)
-			if e.HasClass(string(Allowed)) || e.HasClass("blocking") || e.HasClass("more") || t == nil || t.HasClass("subject") {
-				continue
-			}
-			failed = append(failed, ei)
-		}
+		failed := g.failedBranches(ix, parent)
 		if len(failed) < minFailed {
 			continue
 		}
-		hidden := map[string]bool{}
-		var order []string
-		add := func(id string) {
-			if !hidden[id] {
-				hidden[id] = true
-				order = append(order, id)
-			}
-		}
-		for _, ei := range failed {
-			add(g.Elements[ei].id())
-			add(g.Elements[ei].Data.Target)
-		}
-		// Extend through descendants reachable only through hidden elements.
-		for changed := true; changed; {
-			changed = false
-			for _, id := range slices.Clone(order) {
-				if ix.node(id) == nil {
-					continue
-				}
-				for _, ei := range ix.out[id] {
-					e := &g.Elements[ei]
-					t := e.Data.Target
-					tn := ix.node(t)
-					if hidden[t] || tn == nil || tn.HasClass("subject") || tn.HasClass("root") {
-						continue
-					}
-					only := true
-					for _, ii := range ix.in[t] {
-						in := &g.Elements[ii]
-						if !hidden[in.id()] && !hidden[in.Data.Source] {
-							only = false
-							break
-						}
-					}
-					if only {
-						add(e.id())
-						add(t)
-						changed = true
-					} else {
-						add(e.id())
-					}
-				}
-			}
-		}
-		f := &found{
+		f := &foldCandidate{
 			ID: "fold-" + parent, Parent: parent,
 			Label: fmt.Sprintf("%d other branches checked — none grant access\n(click to expand)", len(failed)),
 			orig:  map[string]bool{},
 		}
-		for _, id := range order {
+		for _, id := range g.behind(ix, failed) {
 			if el := g.element(ix, id); el != nil && !el.HasClass("flowpath") {
 				f.orig[id] = true
 				f.Hidden = append(f.Hidden, id)
@@ -190,10 +134,87 @@ func (g *Graph) folds(minFailed int) []Fold {
 		}
 		all = append(all, f)
 	}
-	// Nested folds: a fold whose parent another fold hides is shown (folded)
-	// when that fold expands, and keeps its own branches hidden.
-	direct := func(f *found) *found { // the innermost fold hiding f's parent
-		var best *found
+	return nestFolds(all)
+}
+
+// foldCandidate is a fold before nesting: orig holds every element it hides,
+// including those inside folds of its own.
+type foldCandidate struct {
+	Fold
+	orig map[string]bool
+}
+
+// failedBranches are the edges out of parent that fold: not allowed, not
+// blocking, not "… more", and not ending at the user.
+func (g *Graph) failedBranches(ix *elemIndex, parent string) []int {
+	var failed []int
+	for _, ei := range ix.out[parent] {
+		e := &g.Elements[ei]
+		t := ix.node(e.Data.Target)
+		if e.HasClass(string(Allowed)) || e.HasClass("blocking") || e.HasClass("more") || t == nil || t.HasClass("subject") {
+			continue
+		}
+		failed = append(failed, ei)
+	}
+	return failed
+}
+
+// behind lists, in order, the failed branches (edges and their targets) and
+// everything reachable only through them; an edge into a node reached
+// another way is listed, the node is not. The user and the root are never
+// listed.
+func (g *Graph) behind(ix *elemIndex, failed []int) []string {
+	hidden := map[string]bool{}
+	var order []string
+	add := func(id string) {
+		if !hidden[id] {
+			hidden[id] = true
+			order = append(order, id)
+		}
+	}
+	for _, ei := range failed {
+		add(g.Elements[ei].id())
+		add(g.Elements[ei].Data.Target)
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, id := range slices.Clone(order) {
+			if ix.node(id) == nil {
+				continue
+			}
+			for _, ei := range ix.out[id] {
+				e := &g.Elements[ei]
+				t := e.Data.Target
+				tn := ix.node(t)
+				if hidden[t] || tn == nil || tn.HasClass("subject") || tn.HasClass("root") {
+					continue
+				}
+				only := true
+				for _, ii := range ix.in[t] {
+					in := &g.Elements[ii]
+					if !hidden[in.id()] && !hidden[in.Data.Source] {
+						only = false
+						break
+					}
+				}
+				add(e.id())
+				if only {
+					add(t)
+					changed = true
+				}
+			}
+		}
+	}
+	return order
+}
+
+// nestFolds nests folds: a fold whose parent another fold hides is shown
+// (folded) when that fold expands, and keeps its own branches hidden. Each
+// fold hides what is behind it except what inner folds hide, plus the
+// innermost folds inside it (their nodes and edges).
+func nestFolds(all []*foldCandidate) []Fold {
+	direct := func(f *foldCandidate) *foldCandidate { // the innermost fold hiding f's parent
+		var best *foldCandidate
 		for _, g := range all {
 			if g != f && g.orig[f.Parent] && (best == nil || len(g.orig) < len(best.orig)) {
 				best = g
@@ -201,7 +222,7 @@ func (g *Graph) folds(minFailed int) []Fold {
 		}
 		return best
 	}
-	inner := map[*found][]*found{}
+	inner := map[*foldCandidate][]*foldCandidate{}
 	for _, f := range all {
 		if d := direct(f); d != nil {
 			inner[d] = append(inner[d], f)
