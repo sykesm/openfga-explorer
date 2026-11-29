@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // TestTypeScale: every font size in the stylesheet is one of the --fs-*
@@ -174,6 +175,21 @@ func TestFontWeights(t *testing.T) {
 	for _, m := range regexp.MustCompile(`font-weight:\s*([^;}]+)`).FindAllSubmatch(css, -1) {
 		if !ok.Match(m[1]) {
 			t.Errorf("font-weight: %s is not a --fw-* token", m[1])
+		}
+	}
+}
+
+// TestCSSLayout: the stylesheet stays readable and its diffs small: a rule
+// that does not fit on one line (about 100 characters) takes one
+// declaration per line, so no line runs past 120.
+func TestCSSLayout(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, line := range strings.Split(string(css), "\n") {
+		if n := utf8.RuneCountInString(line); n > 120 {
+			t.Errorf("app.css:%d is %d characters; give the rule one declaration per line", i+1, n)
 		}
 	}
 }

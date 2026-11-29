@@ -100,6 +100,8 @@ design tokens, defined on `:root` per theme. `css_test.go` and
   `--radius*`, stacking `--z-*` (one above a layer at most). Bars over a
   graph, cards, and the space between stacked sections use `--pad-bar`,
   `--pad-card`, and `--stack`.
+- **Layout of the file:** a rule that fits in about 100 characters stays on
+  one line; a longer one takes one declaration per line (`TestCSSLayout`).
 - **Components keep their own spacing**: padding and gaps inside buttons,
   chips, lists, and tables are local choices, as are the page gutters
   (narrower on Check, to give the graph room).
