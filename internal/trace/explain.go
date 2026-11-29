@@ -466,6 +466,8 @@ func (x *explainer) describeBranch(l *Link) string {
 }
 
 // why explains a denied node in one clause and records supporting details.
+// Each kind of node has its own explanation; a union (or a relation with one
+// branch) lists why each branch failed.
 func (x *explainer) why(n *Node, depth int, seen map[int]bool) string {
 	if seen[n.ID] {
 		return "no " + n.Relation
@@ -477,82 +479,114 @@ func (x *explainer) why(n *Node, depth int, seen map[int]bool) string {
 	}
 	switch op {
 	case KindExclusion:
-		for _, l := range n.Children {
-			if l.Role == "subtract" && l.Blocking {
-				// The exclusion applied: explain how the user got the excluded relation.
-				sub := &explainer{name: x.name, user: x.user}
-				steps := sub.grant(l.Node, map[int]bool{}, true)
-				x.details = append(x.details, steps...)
-				what := strings.TrimPrefix(x.describeBranch(l), "but not ")
-				if len(steps) > 0 {
-					// The user-side fact is the one people act on (e.g. "is blocked on the org").
-					return fmt.Sprintf("they are excluded by “but not %s” because %s", what, steps[0])
-				}
-				return fmt.Sprintf("they are excluded by “but not %s”", what)
-			}
-		}
-		for _, l := range n.Children {
-			if l.Role == "base" && l.Outcome == Denied {
-				return x.why(l.Node, depth+1, seen)
-			}
+		if s, ok := x.whyExclusion(n, depth, seen); ok {
+			return s
 		}
 	case KindIntersection:
-		var req, missing []string
-		for _, l := range n.Children {
-			req = append(req, quoted(x.describeBranch(l)))
-			if l.Outcome == Denied {
-				missing = append(missing, quoted(x.describeBranch(l)))
-				if depth < 3 {
-					x.details = append(x.details, x.reason(on(n, x.describeBranch(l)), "%s: %s", x.describeBranch(l), x.why(l.Node, depth+1, seen)).at([]string{NodeID(n.ID), NodeID(l.Node.ID)}))
-				}
-			}
-		}
-		each, verb := "both", "does"
-		if len(req) > 2 {
-			each = "all of"
-		}
-		if len(missing) > 1 {
-			verb = "do"
-		}
-		return fmt.Sprintf("%s needs %s %s, and %s %s not hold", n.Relation, each, joinAnd(req), joinAnd(missing), verb)
+		return x.whyIntersection(n, depth, seen)
 	}
 	switch n.Kind {
 	case KindDirect:
-		for _, l := range n.Children {
-			if l.Cond != nil && l.Outcome != Allowed && l.Tuple != nil {
-				return fmt.Sprintf("the %s tuple's condition %s is %s", l.Tuple.Relation, l.Cond.Name, condWord(l.Cond.Status))
-			}
-		}
-		ruled := 0
-		for _, l := range n.Children {
-			if l.Outcome == Skipped && l.Node != nil && l.Node.Hint == Denied {
-				ruled++
-			}
-		}
-		if ruled > 0 {
-			return fmt.Sprintf("there is no direct tuple, and they are not in any of the %d group(s) that grant it (per the server's Check; those groups were not walked)", ruled)
-		}
-		return "there is no direct tuple"
+		return whyDirect(n)
 	case KindTTU:
-		if strings.HasPrefix(n.Reason, "no ") {
-			return n.Reason
-		}
-		var parents []string
-		for _, l := range n.Children {
-			if l.Tuple != nil {
-				parents = append(parents, x.name(l.Tuple.User))
-			}
-		}
-		if len(parents) > 0 {
-			return fmt.Sprintf("not %s (on %s)", n.Label, strings.Join(parents, ", "))
-		}
-		return "not " + n.Label
+		return x.whyTTU(n)
 	case KindCycle:
 		return "a cycle"
 	case KindBlocked:
 		return n.Reason
 	}
-	// A union (or a single-branch relation): every branch failed.
+	return x.whyUnion(n, depth, seen)
+}
+
+// whyExclusion explains a denied "but not": the exclusion applied (how the
+// user got the excluded relation, which people act on), or the base did not
+// hold. It returns false when neither explains it.
+func (x *explainer) whyExclusion(n *Node, depth int, seen map[int]bool) (string, bool) {
+	for _, l := range n.Children {
+		if l.Role == "subtract" && l.Blocking {
+			sub := &explainer{name: x.name, user: x.user}
+			steps := sub.grant(l.Node, map[int]bool{}, true)
+			x.details = append(x.details, steps...)
+			what := strings.TrimPrefix(x.describeBranch(l), "but not ")
+			if len(steps) > 0 {
+				// The user-side fact is the one people act on (e.g. "is blocked on the org").
+				return fmt.Sprintf("they are excluded by “but not %s” because %s", what, steps[0]), true
+			}
+			return fmt.Sprintf("they are excluded by “but not %s”", what), true
+		}
+	}
+	for _, l := range n.Children {
+		if l.Role == "base" && l.Outcome == Denied {
+			return x.why(l.Node, depth+1, seen), true
+		}
+	}
+	return "", false
+}
+
+// whyIntersection says which of the branches an "and" needs did not hold,
+// recording why each failed (to a depth of 3).
+func (x *explainer) whyIntersection(n *Node, depth int, seen map[int]bool) string {
+	var req, missing []string
+	for _, l := range n.Children {
+		req = append(req, quoted(x.describeBranch(l)))
+		if l.Outcome == Denied {
+			missing = append(missing, quoted(x.describeBranch(l)))
+			if depth < 3 {
+				x.details = append(x.details, x.reason(on(n, x.describeBranch(l)), "%s: %s", x.describeBranch(l), x.why(l.Node, depth+1, seen)).at([]string{NodeID(n.ID), NodeID(l.Node.ID)}))
+			}
+		}
+	}
+	each, verb := "both", "does"
+	if len(req) > 2 {
+		each = "all of"
+	}
+	if len(missing) > 1 {
+		verb = "do"
+	}
+	return fmt.Sprintf("%s needs %s %s, and %s %s not hold", n.Relation, each, joinAnd(req), joinAnd(missing), verb)
+}
+
+// whyDirect explains denied direct tuples: a tuple whose condition did not
+// hold, groups the server ruled out without walking them, or no tuple.
+func whyDirect(n *Node) string {
+	for _, l := range n.Children {
+		if l.Cond != nil && l.Outcome != Allowed && l.Tuple != nil {
+			return fmt.Sprintf("the %s tuple's condition %s is %s", l.Tuple.Relation, l.Cond.Name, condWord(l.Cond.Status))
+		}
+	}
+	ruled := 0
+	for _, l := range n.Children {
+		if l.Outcome == Skipped && l.Node != nil && l.Node.Hint == Denied {
+			ruled++
+		}
+	}
+	if ruled > 0 {
+		return fmt.Sprintf("there is no direct tuple, and they are not in any of the %d group(s) that grant it (per the server's Check; those groups were not walked)", ruled)
+	}
+	return "there is no direct tuple"
+}
+
+// whyTTU explains a denied "from": no parent, or not the relation on the
+// parents there are.
+func (x *explainer) whyTTU(n *Node) string {
+	if strings.HasPrefix(n.Reason, "no ") {
+		return n.Reason
+	}
+	var parents []string
+	for _, l := range n.Children {
+		if l.Tuple != nil {
+			parents = append(parents, x.name(l.Tuple.User))
+		}
+	}
+	if len(parents) > 0 {
+		return fmt.Sprintf("not %s (on %s)", n.Label, strings.Join(parents, ", "))
+	}
+	return "not " + n.Label
+}
+
+// whyUnion explains a union (or a single-branch relation) where every
+// evaluated branch failed: one clause per branch, at most six.
+func (x *explainer) whyUnion(n *Node, depth int, seen map[int]bool) string {
 	var parts []string
 	for _, l := range n.Children {
 		if l.Outcome == Skipped {
