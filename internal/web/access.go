@@ -67,38 +67,32 @@ func accessSubjects(m *schema.Model, obj string) []string {
 	return out
 }
 
-func (s *Server) handleAccess(w http.ResponseWriter, r *http.Request, v *view) {
-	q := r.URL.Query()
-	p := &accessPanel{Object: q.Get("object"), Subject: q.Get("subject"), Type: q.Get("type"), Rels: q["rel"], Context: q.Get("context"),
-		Allowed: s.liveAllowed(r)}
-	v.Data = p
-	if !p.Allowed {
-		p.Err = errNotAllowed.Error()
-		s.render(w, "access", v)
-		return
-	}
-	p.Subjects = accessSubjects(v.Model, p.Object)
+// plan fills in what the form offers and keeps what was asked that still
+// applies: the subjects the object can be checked as (the first, when the
+// one asked for is not among them), the types with relations that subject
+// can reach, the type asked for (else the first), and the relations asked
+// for that the type has. It fails when the object can be no relation's user.
+func (p *accessPanel) plan(m *schema.Model) error {
+	p.Subjects = accessSubjects(m, p.Object)
 	if len(p.Subjects) == 0 {
-		p.Err = fmt.Sprintf("%s can't be the user of any relation in this model", p.Object)
-		s.render(w, "access", v)
-		return
+		return fmt.Errorf("%s can't be the user of any relation in this model", p.Object)
 	}
 	if !slices.Contains(p.Subjects, p.Subject) {
 		p.Subject = p.Subjects[0]
 	}
 	subj, err := schema.ParseSubject(p.Subject)
 	if err != nil {
-		s.fail(w, r, http.StatusBadRequest, err)
-		return
+		return err
 	}
 	ut := subj.Type
 	if subj.Relation != "" {
 		ut += "#" + subj.Relation
 	}
-	for _, tn := range v.Model.TypeNames {
-		reach := v.Model.Reachable(tn, ut)
+	p.Types = nil
+	for _, tn := range m.TypeNames {
+		reach := m.Reachable(tn, ut)
 		var rels []string
-		for _, rn := range v.Model.Types[tn].RelationNames {
+		for _, rn := range m.Types[tn].RelationNames {
 			if reach[rn] {
 				rels = append(rels, rn)
 			}
@@ -107,12 +101,7 @@ func (s *Server) handleAccess(w http.ResponseWriter, r *http.Request, v *view) {
 			p.Types = append(p.Types, accessType{Name: tn, Rels: rels})
 		}
 	}
-	var chosen *accessType
-	for i := range p.Types {
-		if p.Types[i].Name == p.Type {
-			chosen = &p.Types[i]
-		}
-	}
+	chosen := p.chosen()
 	if chosen == nil && len(p.Types) > 0 {
 		chosen = &p.Types[0]
 		p.Type = chosen.Name
@@ -124,23 +113,48 @@ func (s *Server) handleAccess(w http.ResponseWriter, r *http.Request, v *view) {
 		}
 	}
 	p.Rels = rels
+	return nil
+}
+
+// chosen is the type the panel is set to, if the subject can reach it.
+func (p *accessPanel) chosen() *accessType {
+	for i := range p.Types {
+		if p.Types[i].Name == p.Type {
+			return &p.Types[i]
+		}
+	}
+	return nil
+}
+
+func (s *Server) handleAccess(w http.ResponseWriter, r *http.Request, v *view) {
+	q := r.URL.Query()
+	p := &accessPanel{Object: q.Get("object"), Subject: q.Get("subject"), Type: q.Get("type"), Rels: q["rel"], Context: q.Get("context"),
+		Allowed: s.liveAllowed(r)}
+	v.Data = p
+	defer s.render(w, "access", v)
+	if !p.Allowed {
+		p.Err = errNotAllowed.Error()
+		return
+	}
+	if err := p.plan(v.Model); err != nil {
+		p.Err = err.Error()
+		return
+	}
 	// A run starts only from the form (an htmx request, which a link cannot
 	// make): a link that carries run=1, from a ticket or another site, opens
 	// the form filled in, and the person starts the live query themselves.
-	if q.Get("run") == "" || chosen == nil || r.Header.Get("HX-Request") == "" {
-		s.render(w, "access", v)
+	if q.Get("run") == "" || p.chosen() == nil || r.Header.Get("HX-Request") == "" {
 		return
 	}
 	if len(p.Rels) == 0 {
 		p.Err = "choose at least one relation"
-		s.render(w, "access", v)
 		return
 	}
 	var reqCtx *structpb.Struct
 	if p.Context != "" {
+		var err error
 		if reqCtx, err = trace.ParseContext(p.Context); err != nil {
 			p.Err = "request context: " + err.Error()
-			s.render(w, "access", v)
 			return
 		}
 	}
@@ -148,11 +162,20 @@ func (s *Server) handleAccess(w http.ResponseWriter, r *http.Request, v *view) {
 	done, err := s.live.start(id.Name, s.cfg.LiveQueries.RunsPerHour, time.Now())
 	if err != nil {
 		p.Err = err.Error()
-		s.render(w, "access", v)
 		return
 	}
 	defer done()
-	ctx, cancel := context.WithTimeout(r.Context(), s.cfg.LiveQueries.Timeout)
+	s.runAccess(r.Context(), v, p, reqCtx)
+	s.log.Info("live query", "kind", "access", "identity", id.Name, "store", v.StoreID, "subject", p.Subject, "type", p.Type,
+		"relations", len(p.Rels), "calls", p.Calls, "duration", p.Elapsed)
+}
+
+// runAccess lists the objects of the panel's type the subject has each
+// chosen relation on, one ListObjects call per relation, within the live
+// query budget and time limit. A relation that fails says why; the run stops
+// at the time limit or when the budget runs out.
+func (s *Server) runAccess(ctx context.Context, v *view, p *accessPanel, reqCtx *structpb.Struct) {
+	ctx, cancel := context.WithTimeout(ctx, s.cfg.LiveQueries.Timeout)
 	defer cancel()
 	b := &budget{max: int64(s.cfg.LiveQueries.MaxChecks)}
 	start := time.Now()
@@ -182,7 +205,4 @@ func (s *Server) handleAccess(w http.ResponseWriter, r *http.Request, v *view) {
 		}
 	}
 	p.Calls, p.Elapsed = int(b.used.Load()), time.Since(start)
-	s.log.Info("live query", "kind", "access", "identity", id.Name, "store", v.StoreID, "subject", p.Subject, "type", p.Type,
-		"relations", len(p.Rels), "calls", p.Calls, "duration", p.Elapsed)
-	s.render(w, "access", v)
 }
