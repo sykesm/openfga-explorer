@@ -483,7 +483,8 @@ table.edges td { margin-top: 4px; }
 .lu { margin-top: 4px; }
 .lu-more { margin-top: 2px; font-size: var(--fs-sm); min-height: 24px; }
 /* Once expanded, the whole list (first rows and the rest) scrolls as one. */
-.lu-list.lu-open { max-height: 320px; overflow-y: auto; }
+fga-more-list { display: block; }
+fga-more-list[open] > .lu-list { max-height: 320px; overflow-y: auto; }
 .lu-trace { font-family: var(--mono); font-size: var(--fs-md); }
 .lu-trace.current { color: var(--fg); text-decoration: none; font-weight: var(--fw-heavy); }
 .others .lu .edgelist { display: flex; flex-wrap: wrap; gap: 4px 14px; }

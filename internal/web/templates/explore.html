@@ -341,10 +341,10 @@
 {{else}}
   <div class="muted sm">{{len .Users}} {{.Noun}} {{if eq (len .Users) 1}}has{{else}}have{{end}} {{.Relation}}{{if .Capped}} (the server caps this list, so there may be more){{end}}.
     {{if eq .Mode "check"}}Click one to trace its path.{{else}}<i>why?</i> explains each one.{{end}}</div>
-  {{/* One list: "show more" reveals the rest in place, and the whole list scrolls. */}}
-  <ul class="edgelist lu-list">{{range .First}}{{template "lu-row" (dict "U" . "Base" $.Base "Rel" $.Data.Relation "Obj" $.Data.Object "Mode" $.Data.Mode "Current" $.Data.Current)}}{{end}}
+  {{/* One list: "show more" reveals the rest in place, and the whole list scrolls (<fga-more-list>). */}}
+  <fga-more-list><ul class="edgelist lu-list">{{range .First}}{{template "lu-row" (dict "U" . "Base" $.Base "Rel" $.Data.Relation "Obj" $.Data.Object "Mode" $.Data.Mode "Current" $.Data.Current)}}{{end}}
     {{- range .Rest}}{{template "lu-row" (dict "U" . "Base" $.Base "Rel" $.Data.Relation "Obj" $.Data.Object "Mode" $.Data.Mode "Current" $.Data.Current "Extra" true)}}{{end}}</ul>
-  {{with .Rest}}<button type="button" class="linkish sm lu-more" data-act="lu-more" aria-expanded="false" data-more="show {{len .}} more">show {{len .}} more</button>{{end}}
+  {{with .Rest}}<button type="button" class="linkish sm lu-more" data-act="lu-more" aria-expanded="false" data-more="show {{len .}} more">show {{len .}} more</button>{{end}}</fga-more-list>
 {{end}}
 </div>
 {{end}}{{end}}

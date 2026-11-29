@@ -374,21 +374,41 @@ export function initRequestErrors() {
   });
 }
 
-/**
- * "show N more" under a list of users: reveals the rest of the same list (so
- * it scrolls as one) and toggles back to the first few.
- */
-export function initShowMore() {
-  document.addEventListener('click', (e) => {
-    const btn = e.target instanceof Element ? e.target.closest('[data-act="lu-more"]') : null;
-    const list = btn?.previousElementSibling;
-    if (!btn || !list) return;
-    const open = btn.getAttribute('aria-expanded') !== 'true';
-    const extra = $$('.lu-extra', list);
-    extra.forEach((li) => { /** @type {HTMLElement} */ (li).hidden = !open; });
-    list.classList.toggle('lu-open', open);
+// ---- <fga-more-list>: a list with "show N more" ----
+//
+// Parts: a <ul> whose rows past the first few are li.lu-extra (hidden), and
+// the "show N more" button after it (data-more holds its text). The button
+// reveals the rest in the same list, so it scrolls as one ([open] on the
+// element; app.css), and toggles back to the first few.
+export class FgaMoreList extends HTMLElement {
+  constructor() {
+    super();
+    this.wired = false;
+  }
+
+  connectedCallback() {
+    if (this.wired) return;
+    this.wired = true;
+    this.addEventListener('click', (e) => {
+      const btn = e.target instanceof Element ? e.target.closest('[data-act="lu-more"]') : null;
+      if (btn instanceof HTMLElement && this.contains(btn)) this.toggle(btn);
+    });
+  }
+
+  /** @param {HTMLElement} btn */
+  toggle(btn) {
+    const list = /** @type {HTMLElement | null} */ (this.querySelector(':scope > ul'));
+    if (!list) return;
+    const open = !this.hasAttribute('open');
+    this.toggleAttribute('open', open);
+    for (const li of $$('.lu-extra', list)) /** @type {HTMLElement} */ (li).hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
-    btn.textContent = open ? 'show fewer' : /** @type {HTMLElement} */ (btn).dataset.more || 'show more';
+    btn.textContent = open ? 'show fewer' : btn.dataset.more || 'show more';
     if (!open) list.scrollTop = 0;
-  });
+  }
+}
+
+/** Defines <fga-more-list>. */
+export function initMoreLists() {
+  if (!customElements.get('fga-more-list')) customElements.define('fga-more-list', FgaMoreList);
 }
