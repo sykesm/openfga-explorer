@@ -87,12 +87,7 @@ func changeWindow(rng, from, to string, tz int, now time.Time) (start, end time.
 	return start, end, fmt.Errorf("unknown range %q", rng)
 }
 
-func (s *Server) handleChanges(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleChanges(w http.ResponseWriter, r *http.Request, v *view) {
 	s.withStoreName(r.Context(), v)
 	q := r.URL.Query()
 	p := &changesPage{Range: q.Get("range"), From: q.Get("from"), To: q.Get("to"), Type: q.Get("type"), UserType: q.Get("user_type"), PageSize: changesPageSize, ScanMax: changesScanMax}

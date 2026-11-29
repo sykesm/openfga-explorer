@@ -116,12 +116,7 @@ func (r *searchResults) Places() int {
 	return n
 }
 
-func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	field := q.Get("field")
 	sel := q.Get(field + "_type")

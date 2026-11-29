@@ -601,3 +601,19 @@ func TestModelJSONRevalidates(t *testing.T) {
 		x.do(req, http.StatusNotModified)
 	}
 }
+
+// TestUnknownModel: every route that reads a model reports an unknown one as
+// 404, as JSON for the JSON feeds and as a page otherwise.
+func TestUnknownModel(t *testing.T) {
+	x := newTestExplorer(t)
+	bogus := strings.Replace(x.base, "/m/latest", "/m/01ARZ3NDEKTSV4RRFFQ69G5FAV", 1)
+	for _, c := range []struct{ path, contentType string }{
+		{"/api/schema", "application/json"}, {"/api/types", "application/json"}, {"/api/instance-graph?object=document:doc-0007", "application/json"},
+		{"/explore", "text/html"}, {"/model", "text/html"}, {"/check", "text/html"},
+	} {
+		resp, body := x.get(bogus+c.path, http.StatusNotFound)
+		if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, c.contentType) {
+			t.Errorf("%s: Content-Type %q, want %s:\n%.200s", c.path, ct, c.contentType, body)
+		}
+	}
+}

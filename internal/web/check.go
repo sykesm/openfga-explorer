@@ -98,12 +98,7 @@ func orderParam(order, allPaths string) string {
 	return trace.OrderGuided
 }
 
-func (s *Server) handleCheckPage(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleCheckPage(w http.ResponseWriter, r *http.Request, v *view) {
 	s.withStoreName(r.Context(), v)
 	q := r.URL.Query()
 	f := &checkForm{
@@ -351,12 +346,8 @@ func (s *Server) handleCheckProgress(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Server) handleCheckRun(w http.ResponseWriter, r *http.Request) {
-	v, me, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleCheckRun(w http.ResponseWriter, r *http.Request, v *view) {
+	me := v.entry
 	if err := r.ParseForm(); err != nil {
 		s.fail(w, r, http.StatusBadRequest, err)
 		return
@@ -625,12 +616,7 @@ func cutFields(s string, n int) (fields []string, rest string) {
 }
 
 // handleRelationOptions returns <option>s for the relations of an object's type.
-func (s *Server) handleRelationOptions(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleRelationOptions(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	v.Data = relOptions(v.Model, q.Get("object_type"), q.Get("user_type"), q.Get("relation"))
 	s.render(w, "relation-options", v)

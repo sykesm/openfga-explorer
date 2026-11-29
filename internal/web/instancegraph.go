@@ -52,12 +52,7 @@ func (s *Server) expandMax(r *http.Request) int {
 // Expanding reads several instances at once, so it is bounded per person
 // (graph_expansion): instances per request, a read budget, a time limit, one
 // at a time, and a rate. What a limit cut short is reported, not hidden.
-func (s *Server) handleInstanceGraph(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.failJSON(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleInstanceGraph(w http.ResponseWriter, r *http.Request, v *view) {
 	if !s.cfg.GraphExpansion.Enabled {
 		s.failJSON(w, r, http.StatusForbidden, errors.New("expanding the instance graph is turned off (graph_expansion.enabled)"))
 		return
@@ -149,7 +144,7 @@ func (s *Server) handleInstanceGraph(w http.ResponseWriter, r *http.Request) {
 func (s *Server) failJSON(w http.ResponseWriter, r *http.Request, status int, err error) {
 	s.log.Warn("request failed", "path", r.URL.Path, "err", err)
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
+	w.WriteHeader(failStatus(status, err))
 	json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 }
 

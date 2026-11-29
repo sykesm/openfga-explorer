@@ -10,12 +10,7 @@ import (
 // lowCardinality is the number of edges shown inline before switching to a count and chooser.
 const lowCardinality = 8
 
-func (s *Server) handleExplore(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleExplore(w http.ResponseWriter, r *http.Request, v *view) {
 	s.withStoreName(r.Context(), v)
 	q := r.URL.Query()
 	v.Title, v.Active = "Explore", "explore"
@@ -93,12 +88,7 @@ type relView struct {
 	Findings []schema.Finding
 }
 
-func (s *Server) handleTypePanel(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleTypePanel(w http.ResponseWriter, r *http.Request, v *view) {
 	typ := r.URL.Query().Get("type")
 	t, ok := v.Model.Types[typ]
 	if !ok {

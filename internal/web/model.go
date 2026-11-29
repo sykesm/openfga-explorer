@@ -30,12 +30,7 @@ type modelPage struct {
 	Findings []schema.Finding
 }
 
-func (s *Server) handleModel(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleModel(w http.ResponseWriter, r *http.Request, v *view) {
 	s.withStoreName(r.Context(), v)
 	models, err := s.fga.ListModels(r.Context(), v.StoreID, 50)
 	if err != nil {
@@ -70,12 +65,7 @@ type diffPage struct {
 
 // handleModelDiff compares the viewed model with ?base=<model id>, by
 // default the version before it.
-func (s *Server) handleModelDiff(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleModelDiff(w http.ResponseWriter, r *http.Request, v *view) {
 	s.withStoreName(r.Context(), v)
 	models, err := s.fga.ListModels(r.Context(), v.StoreID, 50)
 	if err != nil {
@@ -110,12 +100,7 @@ func (s *Server) handleModelDiff(w http.ResponseWriter, r *http.Request) {
 
 // handleTypeIndex lists every type with its relations and module, for
 // searching in the browser (the command palette).
-func (s *Server) handleTypeIndex(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleTypeIndex(w http.ResponseWriter, r *http.Request, v *view) {
 	out := make([]typeEntry, 0, len(v.Model.TypeNames))
 	for _, tn := range v.Model.TypeNames {
 		t := v.Model.Types[tn]
@@ -124,12 +109,7 @@ func (s *Server) handleTypeIndex(w http.ResponseWriter, r *http.Request) {
 	writeModelJSON(w, r, out)
 }
 
-func (s *Server) handleSchemaJSON(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleSchemaJSON(w http.ResponseWriter, r *http.Request, v *view) {
 	var els []any // cyElement[schemaNode], then cyElement[schemaEdge]
 	for _, tn := range v.Model.TypeNames {
 		t := v.Model.Types[tn]

@@ -184,12 +184,7 @@ type instancePanel struct {
 	ExpandMax int
 }
 
-func (s *Server) handleInstance(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleInstance(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	typ, id := q.Get("type"), q.Get("id")
 	if obj := q.Get("object"); obj != "" {
@@ -346,12 +341,7 @@ func (s *Server) bulkOut(ctx context.Context, bulk tuples.Bulk, store, obj strin
 
 // handleIncoming lists where an instance appears as the user of tuples. It is
 // loaded on demand by the instance panel's "Incoming" tab.
-func (s *Server) handleIncoming(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleIncoming(w http.ResponseWriter, r *http.Request, v *view) {
 	obj := r.URL.Query().Get("object")
 	typ, _, ok := schema.SplitObject(obj)
 	if !ok {
@@ -451,12 +441,7 @@ type edgeChooser struct {
 	Total    string
 }
 
-func (s *Server) handleEdges(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleEdges(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	c := &edgeChooser{Object: q.Get("object"), Relation: q.Get("relation"), Dir: q.Get("dir"), User: q.Get("user"), ObjectType: q.Get("object_type"),
 		Filter: strings.TrimSpace(q.Get("filter")), Source: s.source(q.Get("source"))}
@@ -562,12 +547,7 @@ type listUsersData struct {
 // handleListUsers answers "who else has this?" with one ListUsers call. It is
 // not a live query in the AGENTS.md sense: it asks one question about one
 // object, bounded by the server's own result limit, like a check.
-func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	typ, id, _ := schema.SplitObject(q.Get("object"))
 	filter := q.Get("user_type")
@@ -584,6 +564,7 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	// tuples as the check, so conditional grants are decided the same way. A
 	// bad one is reported, not dropped: listing without it would answer a
 	// different question.
+	var err error
 	if req.Context, err = trace.ParseContext(q.Get("context")); err == nil {
 		req.ContextualTuples, err = parseContextual(q.Get("contextual"))
 	}

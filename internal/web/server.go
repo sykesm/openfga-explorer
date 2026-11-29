@@ -129,28 +129,28 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.handleIndex)
 	mux.HandleFunc("GET /s/{store}/{$}", s.handleStoreRoot)
 	mux.HandleFunc("GET /s/{store}/m/{model}/{$}", s.handleStoreRoot)
-	mux.HandleFunc("GET /s/{store}/m/{model}/explore", s.handleExplore)
-	mux.HandleFunc("GET /s/{store}/m/{model}/explore/type", s.handleTypePanel)
-	mux.HandleFunc("GET /s/{store}/m/{model}/explore/instance", s.handleInstance)
-	mux.HandleFunc("GET /s/{store}/m/{model}/explore/edges", s.handleEdges)
-	mux.HandleFunc("GET /s/{store}/m/{model}/explore/listusers", s.handleListUsers)
-	mux.HandleFunc("GET /s/{store}/m/{model}/search", s.handleSearch)
-	mux.HandleFunc("GET /s/{store}/m/{model}/relations", s.handleRelationOptions)
-	mux.HandleFunc("GET /s/{store}/m/{model}/api/schema", s.handleSchemaJSON)
-	mux.HandleFunc("GET /s/{store}/m/{model}/api/types", s.handleTypeIndex)
-	mux.HandleFunc("GET /s/{store}/m/{model}/api/instance-graph", s.handleInstanceGraph)
-	mux.HandleFunc("GET /s/{store}/m/{model}/check", s.handleCheckPage)
-	mux.HandleFunc("POST /s/{store}/m/{model}/check/run", s.handleCheckRun)
+	mux.HandleFunc("GET /s/{store}/m/{model}/explore", s.withModel(s.handleExplore))
+	mux.HandleFunc("GET /s/{store}/m/{model}/explore/type", s.withModel(s.handleTypePanel))
+	mux.HandleFunc("GET /s/{store}/m/{model}/explore/instance", s.withModel(s.handleInstance))
+	mux.HandleFunc("GET /s/{store}/m/{model}/explore/edges", s.withModel(s.handleEdges))
+	mux.HandleFunc("GET /s/{store}/m/{model}/explore/listusers", s.withModel(s.handleListUsers))
+	mux.HandleFunc("GET /s/{store}/m/{model}/search", s.withModel(s.handleSearch))
+	mux.HandleFunc("GET /s/{store}/m/{model}/relations", s.withModel(s.handleRelationOptions))
+	mux.HandleFunc("GET /s/{store}/m/{model}/api/schema", s.withModelJSON(s.handleSchemaJSON))
+	mux.HandleFunc("GET /s/{store}/m/{model}/api/types", s.withModelJSON(s.handleTypeIndex))
+	mux.HandleFunc("GET /s/{store}/m/{model}/api/instance-graph", s.withModelJSON(s.handleInstanceGraph))
+	mux.HandleFunc("GET /s/{store}/m/{model}/check", s.withModel(s.handleCheckPage))
+	mux.HandleFunc("POST /s/{store}/m/{model}/check/run", s.withModel(s.handleCheckRun))
 	mux.HandleFunc("GET /s/{store}/m/{model}/check/progress", s.handleCheckProgress)
-	mux.HandleFunc("GET /s/{store}/m/{model}/explore/incoming", s.handleIncoming)
-	mux.HandleFunc("GET /s/{store}/m/{model}/explore/access", s.handleAccess)
-	mux.HandleFunc("GET /s/{store}/m/{model}/model", s.handleModel)
-	mux.HandleFunc("GET /s/{store}/m/{model}/model/diff", s.handleModelDiff)
-	mux.HandleFunc("GET /s/{store}/m/{model}/model/impact", s.handleImpact)
-	mux.HandleFunc("GET /s/{store}/m/{model}/scenarios", s.handleScenarios)
-	mux.HandleFunc("GET /s/{store}/m/{model}/changes", s.handleChanges)
-	mux.HandleFunc("POST /s/{store}/m/{model}/scenarios/run", s.handleScenarioRun)
-	mux.HandleFunc("POST /s/{store}/m/{model}/scenarios/capture", s.handleScenarioCapture)
+	mux.HandleFunc("GET /s/{store}/m/{model}/explore/incoming", s.withModel(s.handleIncoming))
+	mux.HandleFunc("GET /s/{store}/m/{model}/explore/access", s.withModel(s.handleAccess))
+	mux.HandleFunc("GET /s/{store}/m/{model}/model", s.withModel(s.handleModel))
+	mux.HandleFunc("GET /s/{store}/m/{model}/model/diff", s.withModel(s.handleModelDiff))
+	mux.HandleFunc("GET /s/{store}/m/{model}/model/impact", s.withModel(s.handleImpact))
+	mux.HandleFunc("GET /s/{store}/m/{model}/scenarios", s.withModel(s.handleScenarios))
+	mux.HandleFunc("GET /s/{store}/m/{model}/changes", s.withModel(s.handleChanges))
+	mux.HandleFunc("POST /s/{store}/m/{model}/scenarios/run", s.withModel(s.handleScenarioRun))
+	mux.HandleFunc("POST /s/{store}/m/{model}/scenarios/capture", s.withModel(s.handleScenarioCapture))
 	return s.withIdentity(sameSite(securityHeaders(mux)))
 }
 
@@ -320,6 +320,36 @@ type view struct {
 	Base       string
 	Searcher   string
 	Data       any
+	// entry is the cached model behind Model (its walk cache and conditions).
+	entry *modelEntry
+}
+
+// modelHandler handles a request for a store's model, given the page's
+// view of them (resolve).
+type modelHandler func(w http.ResponseWriter, r *http.Request, v *view)
+
+// withModel resolves the request's store and model before h; when they
+// cannot be read, the request fails (fail: an error page, or a fragment for
+// htmx).
+func (s *Server) withModel(h modelHandler) http.HandlerFunc {
+	return s.resolved(h, s.fail)
+}
+
+// withModelJSON is withModel for JSON feeds: a failure is JSON too.
+func (s *Server) withModelJSON(h modelHandler) http.HandlerFunc {
+	return s.resolved(h, s.failJSON)
+}
+
+func (s *Server) resolved(h modelHandler, fail func(http.ResponseWriter, *http.Request, int, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		v, me, err := s.resolve(r)
+		if err != nil {
+			fail(w, r, http.StatusBadGateway, err)
+			return
+		}
+		v.entry = me
+		h(w, r, v)
+	}
 }
 
 func (s *Server) resolve(r *http.Request) (*view, *modelEntry, error) {
@@ -452,23 +482,31 @@ func (s *Server) renderStatus(w http.ResponseWriter, status int, name string, da
 	_, _ = buf.WriteTo(w)
 }
 
-// fail reports an error. When the caller blames OpenFGA (500 or 502), the
-// upstream answer refines it: something the request named that OpenFGA does
-// not have (404) or rejects (400) is the visitor's to fix; any other upstream
-// refusal (its credentials, rate limits) stays a gateway error.
+// failStatus is the status to report an error with. When the caller blames
+// OpenFGA (500 or 502), the upstream answer refines it: something the
+// request named that OpenFGA does not have (404) or rejects (400) is the
+// visitor's to fix; any other upstream refusal (its credentials, rate
+// limits) stays a gateway error.
+func failStatus(status int, err error) int {
+	var fe *fga.Error
+	if !errors.As(err, &fe) || (status != http.StatusInternalServerError && status != http.StatusBadGateway) {
+		return status
+	}
+	switch {
+	case fe.Status == http.StatusNotFound || strings.HasSuffix(fe.Code, "_not_found"): // OpenFGA sends an unknown model as 400
+		return http.StatusNotFound
+	case fe.Status == http.StatusBadRequest:
+		return http.StatusBadRequest
+	default:
+		return http.StatusBadGateway
+	}
+}
+
+// fail reports an error as a page, or a fragment for htmx (status: see
+// failStatus).
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, status int, err error) {
 	s.log.Warn("request failed", "path", r.URL.Path, "err", err)
-	var fe *fga.Error
-	if errors.As(err, &fe) && (status == http.StatusInternalServerError || status == http.StatusBadGateway) {
-		switch {
-		case fe.Status == http.StatusNotFound || strings.HasSuffix(fe.Code, "_not_found"): // OpenFGA sends an unknown model as 400
-			status = http.StatusNotFound
-		case fe.Status == http.StatusBadRequest:
-			status = http.StatusBadRequest
-		default:
-			status = http.StatusBadGateway
-		}
-	}
+	status = failStatus(status, err)
 	if r.Header.Get("HX-Request") != "" {
 		s.renderStatus(w, status, "error-fragment", err.Error())
 		return

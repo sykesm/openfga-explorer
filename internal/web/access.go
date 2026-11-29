@@ -67,12 +67,7 @@ func accessSubjects(m *schema.Model, obj string) []string {
 	return out
 }
 
-func (s *Server) handleAccess(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleAccess(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	p := &accessPanel{Object: q.Get("object"), Subject: q.Get("subject"), Type: q.Get("type"), Rels: q["rel"], Context: q.Get("context"),
 		Allowed: s.liveAllowed(r)}

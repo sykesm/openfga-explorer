@@ -32,23 +32,13 @@ type scenarioResult struct {
 	Err    string
 }
 
-func (s *Server) handleScenarios(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleScenarios(w http.ResponseWriter, r *http.Request, v *view) {
 	s.withStoreName(r.Context(), v)
 	v.Title, v.Active, v.Data = "Scenarios", "scenarios", &scenarioPage{Template: scenarioTemplate(v.Model)}
 	s.render(w, "scenarios", v)
 }
 
-func (s *Server) handleScenarioRun(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleScenarioRun(w http.ResponseWriter, r *http.Request, v *view) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxScenarioBytes)
 	if err := r.ParseForm(); err != nil {
 		s.fail(w, r, http.StatusRequestEntityTooLarge, fmt.Errorf("the scenario is larger than %d KB", maxScenarioBytes>>10))
@@ -166,12 +156,8 @@ type captureResponse struct {
 // plus the tuples on its granting path) and adds it to the draft the
 // browser sends, optionally renaming every ID. The draft stays the
 // browser's: it is sent, merged, and returned; nothing is kept here.
-func (s *Server) handleScenarioCapture(w http.ResponseWriter, r *http.Request) {
-	v, me, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleScenarioCapture(w http.ResponseWriter, r *http.Request, v *view) {
+	me := v.entry
 	r.Body = http.MaxBytesReader(w, r.Body, maxScenarioBytes)
 	reply := func(code int, resp captureResponse) {
 		w.Header().Set("Content-Type", "application/json")
@@ -188,6 +174,7 @@ func (s *Server) handleScenarioCapture(w http.ResponseWriter, r *http.Request) {
 		reply(http.StatusBadRequest, captureResponse{Error: "user, relation, and object are required"})
 		return
 	}
+	var err error
 	if req.Context, err = trace.ParseContext(f.Get("context")); err != nil {
 		reply(http.StatusBadRequest, captureResponse{Error: err.Error()})
 		return

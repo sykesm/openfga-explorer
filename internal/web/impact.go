@@ -59,12 +59,7 @@ func shown(list []string, n int) ([]string, int) {
 // changeLogScanPages bounds the change-log pages read to find objects.
 const changeLogScanPages = 5
 
-func (s *Server) handleImpact(w http.ResponseWriter, r *http.Request) {
-	v, _, err := s.resolve(r)
-	if err != nil {
-		s.fail(w, r, http.StatusBadGateway, err)
-		return
-	}
+func (s *Server) handleImpact(w http.ResponseWriter, r *http.Request, v *view) {
 	q := r.URL.Query()
 	res := &impactResult{Type: q.Get("type"), Relation: q.Get("relation"), BaseID: q.Get("base"), NewID: v.ModelID, Allowed: s.liveAllowed(r)}
 	v.Data = res
