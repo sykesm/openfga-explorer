@@ -2,7 +2,8 @@
 // The command palette (Ctrl+K / ⌘K): pages, actions, and every type of the
 // model (matched by name or relation, like the type finder). The type index
 // is fetched once per page, on first open.
-import { $, $$, base, esc } from './core.js';
+import { $, base } from './core.js';
+import { Listbox } from './combobox.js';
 import { rankTypes, relTag, typeWords } from './typematch.js';
 import { ModalDialog } from './ui.js';
 
@@ -19,84 +20,86 @@ const pages = () => [
   { label: 'Keyboard shortcuts', hint: 'help', act: 'help' },
 ];
 
-/** @type {{ label: string, rels: string[], module: string }[] | null} */
-let index = null;
-/** @type {Item[]} */
-let items = [];
-let active = 0;
+// ---- <fga-palette> ----
+//
+// The element is the modal overlay. Parts: a [role=dialog] holding the
+// search box (.palette-q, role="combobox") and the results (#palette-list,
+// role="listbox"). Ctrl+K / ⌘K opens and closes it, as does any
+// [data-act="palette"] button. Choosing a result goes to its page, or
+// presses the button it names (data-act).
+// Methods: open(), close().
+class FgaPalette extends HTMLElement {
+  constructor() {
+    super();
+    /** @type {{ label: string, rels: string[], module: string }[] | null} the model's types */
+    this.index = null;
+    /** @type {Item[]} the results shown */
+    this.items = [];
+    this.wired = false;
+  }
 
-async function loadIndex() {
-  if (index) return index;
-  try {
-    const r = await fetch(`${base()}/api/types`);
-    index = (await r.json()).map((/** @type {any} */ e) => ({ label: e.t, rels: e.r || [], module: e.m || '' }));
-  } catch { index = []; }
-  return index;
+  connectedCallback() {
+    if (this.wired || !document.body.dataset.base) return;
+    this.wired = true;
+    this.dialog = new ModalDialog(this);
+    this.q = /** @type {HTMLInputElement} */ ($('.palette-q', this));
+    this.list = new Listbox(this.q, /** @type {HTMLElement} */ ($('#palette-list', this)), (v) => this.go(Number(v)));
+    this.q.addEventListener('input', () => this.render());
+    this.q.addEventListener('keydown', (e) => this.list?.onKey(e));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (this.dialog?.isOpen) this.close(); else this.open(); }
+    });
+    document.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('[data-act="palette"]')) this.open();
+    });
+  }
+
+  async open() {
+    if (!this.dialog || !this.q) return;
+    this.q.value = '';
+    this.dialog.open();
+    this.render();
+    await this.loadIndex();
+    this.render();
+  }
+
+  close() { this.dialog?.close(); }
+
+  async loadIndex() {
+    if (this.index) return;
+    try {
+      const r = await fetch(`${base()}/api/types`);
+      this.index = (await r.json()).map((/** @type {any} */ e) => ({ label: e.t, rels: e.r || [], module: e.m || '' }));
+    } catch { this.index = []; }
+  }
+
+  /** Lists the pages and types that match what is typed. */
+  render() {
+    const q = this.q?.value || '';
+    const words = typeWords(q);
+    const pageItems = pages().filter((p) => words.every((w) => `${p.label} ${p.hint}`.toLowerCase().includes(w)));
+    const types = rankTypes(this.index || [], q).slice(0, words.length ? 40 : 8).map(({ o, m }) => ({
+      label: o.label,
+      hint: m.rels.length ? relTag(m.rels) : `type${o.module ? ` · module ${o.module}` : ''}`,
+      href: `${base()}/explore?type=${encodeURIComponent(o.label)}`,
+    }));
+    this.items = [...pageItems, ...types];
+    this.list?.show(this.items.length
+      ? this.items.map((it, i) => ({ value: String(i), label: it.label, hint: it.hint }))
+      : [{ note: `Nothing matches “${q}”.` }]);
+  }
+
+  /** Goes to result i: its page, or the button it names. @param {number} i */
+  go(i) {
+    const it = this.items[i];
+    if (!it) return;
+    this.close();
+    if (it.href) location.assign(it.href);
+    else if (it.act) /** @type {HTMLElement | null} */ ($(`[data-act="${it.act}"]`))?.click();
+  }
 }
 
-/** @param {string} q */
-function render(q) {
-  const words = typeWords(q);
-  const list = $('#palette-list');
-  const pageItems = pages().filter((p) => words.every((w) => `${p.label} ${p.hint}`.toLowerCase().includes(w)));
-  const types = rankTypes(index || [], q).slice(0, words.length ? 40 : 8).map(({ o, m }) => ({
-    label: o.label,
-    hint: m.rels.length ? relTag(m.rels) : `type${o.module ? ` · module ${o.module}` : ''}`,
-    href: `${base()}/explore?type=${encodeURIComponent(o.label)}`,
-  }));
-  items = [...pageItems, ...types];
-  list.innerHTML = items.length
-    ? items.map((it, i) => `<li id="pal-${i}" role="option" aria-selected="false" data-i="${i}">${esc(it.label)} <span class="muted sm">${esc(it.hint)}</span></li>`).join('')
-    : `<li class="muted" role="presentation">Nothing matches “${esc(q)}”.</li>`;
-  move(0);
-}
-
-/** @param {number} i */
-function move(i) {
-  const opts = $$('#palette-list [role="option"]');
-  opts.forEach((o) => o.setAttribute('aria-selected', 'false'));
-  active = Math.max(0, Math.min(i, opts.length - 1));
-  const o = opts[active];
-  const q = $('.palette-q');
-  if (o) { o.setAttribute('aria-selected', 'true'); o.scrollIntoView({ block: 'nearest' }); q.setAttribute('aria-activedescendant', o.id); }
-  else q.removeAttribute('aria-activedescendant');
-}
-
-/** @param {ModalDialog} dlg @param {number} i */
-function go(dlg, i) {
-  const it = items[i];
-  if (!it) return;
-  dlg.close();
-  if (it.href) location.assign(it.href);
-  else if (it.act) /** @type {HTMLElement} */ ($(`[data-act="${it.act}"]`))?.click();
-}
-
+/** Defines <fga-palette>. */
 export function initPalette() {
-  const el = $('.palette-overlay');
-  if (!el || !document.body.dataset.base) return;
-  const dlg = new ModalDialog(el);
-  const q = $('.palette-q', el);
-  const open = async () => {
-    q.value = '';
-    dlg.open();
-    render('');
-    await loadIndex();
-    render(q.value);
-  };
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (dlg.isOpen) dlg.close(); else open(); }
-  });
-  document.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('[data-act="palette"]')) open();
-  });
-  q.addEventListener('input', () => render(q.value));
-  q.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); move(active - 1); }
-    else if (e.key === 'Enter') { e.preventDefault(); go(dlg, active); }
-  });
-  $('#palette-list', el)?.addEventListener('click', (/** @type {MouseEvent} */ e) => {
-    const li = /** @type {Element} */ (e.target).closest('[data-i]');
-    if (li instanceof HTMLElement) go(dlg, Number(li.dataset.i));
-  });
+  if (!customElements.get('fga-palette')) customElements.define('fga-palette', FgaPalette);
 }

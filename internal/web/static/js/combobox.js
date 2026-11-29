@@ -1,14 +1,16 @@
 // @ts-check
 // The popup list of a find-as-you-type box (WAI-ARIA combobox with a listbox
-// popup), shared by the picker's type box and the Explore type finder. It
-// renders the options, keeps one active (aria-selected on the option,
-// aria-activedescendant on the box), moves it with ↑/↓, and chooses with
-// Enter or a click. What to list, and what choosing means, is the caller's.
+// popup), shared by the picker's type box, the Explore type finder, and the
+// command palette. It renders the options, keeps one active (aria-selected
+// on the option, aria-activedescendant on the box), moves it with ↑/↓, and
+// chooses with Enter or a click. What to list, and what choosing means, is
+// the caller's.
 import { $$, esc } from './core.js';
 
 /**
- * A row: an option, or a section heading or note (not choosable).
- * @typedef {{ value: string, label: string, tag?: string } | { section: string } | { note: string }} Row
+ * A row: an option (a tag beside its label, or a muted hint after it), or a
+ * section heading or note (not choosable).
+ * @typedef {{ value: string, label: string, tag?: string, hint?: string } | { section: string } | { note: string }} Row
  */
 
 export class Listbox {
@@ -47,7 +49,7 @@ export class Listbox {
       if ('note' in r) return `<li class="more" role="presentation">${esc(r.note)}</li>`;
       const id = `${this.list.id}-${this.values.length}`;
       this.values.push(r.value);
-      return `<li id="${id}" role="option" data-value="${esc(r.value)}" aria-selected="false">${esc(r.label)}${r.tag ? `<span class="tag rel-tag">${esc(r.tag)}</span>` : ''}</li>`;
+      return `<li id="${id}" role="option" data-value="${esc(r.value)}" aria-selected="false">${esc(r.label)}${r.tag ? `<span class="tag rel-tag">${esc(r.tag)}</span>` : ''}${r.hint ? ` <span class="muted sm">${esc(r.hint)}</span>` : ''}</li>`;
     });
     this.list.innerHTML = html.join('');
     this.list.hidden = rows.length === 0;
