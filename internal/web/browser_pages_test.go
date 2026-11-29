@@ -116,7 +116,7 @@ func TestBrowserChanges(t *testing.T) {
 		t.Error("the browser's timezone should be sent")
 	}
 	// The checked range looks selected (CSS :has, no script), and only it.
-	if got := eval[string](b, `[...document.querySelectorAll('fieldset.seg label')].filter((l) => getComputedStyle(l).fontWeight === '600').map((l) => l.querySelector('input').value).join()`); got != "24h" {
+	if got := eval[string](b, `[...document.querySelectorAll('fieldset.seg label')].filter((l) => getComputedStyle(l).boxShadow !== 'none').map((l) => l.querySelector('input').value).join()`); got != "24h" {
 		t.Errorf("selected ranges = %q, want 24h", got)
 	}
 	first := eval[string](b, `document.querySelector('#change-rows tr td:nth-child(3)').textContent`)

@@ -811,6 +811,8 @@ func TestBrowserRecentObjects(t *testing.T) {
 	b.open(`~/check?user=user:eng-002&relation=can_view&object=document:doc-0007&context=` +
 		`%7B%22current_time%22%3A%222026-11-24T12%3A00%3A00Z%22%2C%22user_ip%22%3A%2210.1.2.3%22%7D`)
 	b.waitFor("allowed", `document.querySelector('#check-result .verdict.v-allowed')`)
+	// The result remembers its objects once it is set up, a moment after it shows.
+	b.waitFor("remembered", `(localStorage.getItem('fgax.recentObjects:' + document.body.dataset.base) || '').includes('"document:doc-0007"')`)
 	got := eval[string](b, `localStorage.getItem('fgax.recentObjects:' + document.body.dataset.base) || ''`)
 	if !strings.Contains(got, `"document:doc-0007"`) || !strings.Contains(got, `"user:eng-002"`) || !strings.Contains(got, `"group:eng"`) {
 		t.Errorf("recent objects after an allowed check: %s", got)
