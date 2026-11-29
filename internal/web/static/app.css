@@ -1,10 +1,29 @@
-/* OpenFGA Explorer styles. Sections, in order: tokens; base; shared
-   components; header; pages (stores, Explore, pickers, Check, Model,
-   Scenarios, Changes, palette, Access); overlays; accessibility and motion;
-   then the screen-size rules, one block per breakpoint, last so they win.
-   Strict CSP: no inline styles; what scripts size they set through the DOM.
-   Rules use the tokens for colors, font sizes and weights, corners, and
-   stacking (AGENTS.md, "Styling"; css_test.go checks). */
+/* OpenFGA Explorer styles, in one file served as is (no build step).
+
+   Contents, in cascade order (a later rule wins a tie):
+     tokens             colors per theme, type and weight scales, corners,
+                        layers, spacing (everything below uses these)
+     base               element defaults and small utilities
+     shared components  buttons, tags, segmented controls, tabs, menus,
+                        toolbars, legends, resizers, option help, tables
+     header             the top bar
+     stores             the store list
+     Explore            layout · graphs · side panel · finding types · a
+                        type's relations · an instance's relations and
+                        edges · the edge chooser · "who has it?" lists
+     pickers            finding an instance; the type box
+     Check              form · verdict · layout · graph · reading pane ·
+                        Why steps · text trace
+     Model, Scenarios, Changes, Access
+     overlays           keyboard help, command palette
+     accessibility and motion
+     screen sizes       one block per breakpoint, last so they win
+
+   Within a page, "---- name ----" marks each part. Strict CSP: no inline
+   styles; what scripts size they set through the DOM. Rules use the tokens
+   for colors, font sizes and weights, corners, and stacking (AGENTS.md,
+   "Styling"; css_test.go checks). A rule that does not fit on one line
+   takes one declaration per line. */
 
 /* ==== tokens ==== */
 
@@ -142,6 +161,8 @@
 * { box-sizing: border-box; }
 /* Components that set their own display must still honor the hidden attribute. */
 [hidden] { display: none !important; }
+/* Custom elements are inline by default; these hold blocks. */
+fga-edge-list, fga-trace, fga-type-finder { display: block; }
 html, body { height: 100%; }
 body {
   margin: 0;
@@ -594,6 +615,7 @@ tr.rel-target > th, tr.rel-target > td {
 
 /* ==== Explore ==== */
 
+/* ---- layout: the graphs, a resizer, and the side panel (<fga-split>) ---- */
 .explore-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6px var(--pane-w, 440px);
@@ -605,6 +627,8 @@ tr.rel-target > th, tr.rel-target > td {
 .explore-layout[collapsed] .canvas-wrap { border-right: 0; }
 .explore-layout[collapsed] .panel-rail { display: block; }
 
+
+/* ---- graphs: the canvas, its notes, and the node menu ---- */
 /* The graphs. */
 .canvas-wrap {
   position: relative;
@@ -669,6 +693,8 @@ tr.rel-target > th, tr.rel-target > td {
 .node-menu button:hover, .node-menu button:focus-visible { background: var(--soft); }
 .node-menu kbd { color: var(--muted); font-size: var(--fs-xs); }
 
+
+/* ---- side panel ---- */
 /* The side panel: types, then the type or instance open. With an instance
    open, the type section is hidden until asked for (setInstanceFocus in
    explore.js). */
@@ -692,6 +718,8 @@ tr.rel-target > th, tr.rel-target > td {
   border-color: var(--accent);
 }
 
+
+/* ---- finding types ---- */
 /* Finding types. */
 .type-find { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .type-list { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -761,6 +789,8 @@ tr.rel-target > th, tr.rel-target > td {
   font-weight: var(--fw-strong);
 }
 
+
+/* ---- a type's relations ---- */
 /* A type's relations. */
 .relgroup { margin-top: 10px; }
 .relgroup h3 { display: flex; align-items: center; gap: 6px; }
@@ -784,11 +814,12 @@ td .refs, th .refs, th .expr { margin-left: 0; }
 .cl-leaf.empty { color: var(--muted); }
 .cl-leaf.empty .here { font-style: italic; }
 
+
+/* ---- an instance's relations and edges ---- */
 /* An instance's relations, stacked: name and kind; the values; the model
    syntax (muted). "who has it?" is a row action in the top-right corner,
    shown on hover or keyboard focus where there is hover (always on touch
    screens). Incoming is the same stacked rows (relation, then its edges). */
-fga-edge-list, fga-trace, fga-type-finder { display: block; }
 .relrows { list-style: none; margin: 0; padding: 0; }
 .derived { list-style: none; padding: 0; margin: 0; }
 .relrow, .derived > li {
@@ -836,6 +867,8 @@ table.edges td { margin-top: 4px; }
   border-radius: var(--radius-sm);
   padding: 0 6px;
 }
+
+/* ---- the edge chooser ---- */
 /* The edge chooser behind a "100+" count. */
 .chooser-box {
   margin-top: 6px;
@@ -852,6 +885,8 @@ table.edges td { margin-top: 4px; }
 .chooser-meta { font-size: var(--fs-sm); color: var(--muted); margin: 4px 0; }
 .chooser-meta code { font-size: var(--fs-sm); }
 .chooser-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+/* ---- "who has it?" lists ---- */
 /* "Who has it?" lists. */
 .whohas { display: flex; gap: 6px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
 .whohas select { font-size: var(--fs-sm); padding: 1px 4px; }
@@ -1010,6 +1045,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .page-check { overflow-y: auto; }
 .check-layout { padding: 14px 18px 40px; }
 
+/* ---- form ---- */
 /* The form, and its one-line summary once a result is shown. */
 .check-form {
   background: var(--panel);
@@ -1063,6 +1099,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .qsummary .qs-text { flex: 1; }
 .big-empty { text-align: center; padding: 48px 0; max-width: 620px; margin: 0 auto; }
 
+/* ---- verdict ---- */
 /* The verdict: the answer, its stats, Permalink and "Save to scenario" (a
    small popover holding the button and its option), on one line. Why, in a
    sentence, leads the Why tab (.why-lead). */
@@ -1101,6 +1138,7 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .capture-msg { display: block; margin-top: 4px; }
 .capture-msg:empty { display: none; }
 
+/* ---- layout: the reading pane and the graph (<fga-split>) ---- */
 /* The reading pane (Why, Text trace, Who else?) on the left, the graph on
    the right: whatever step you read, its graph is beside it. Phones show one
    at a time (.view-switch, see the 700px rules). */
@@ -1128,6 +1166,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
   writing-mode: vertical-rl;
 }
 
+
+/* ---- graph: the walk bar, the player, the node card ---- */
 /* The graph: over it, how the walk chose branches (changing it re-runs the
    check) and the replay bar; in it, the selected node's card and a note when
    part of the graph is out of view. */
@@ -1276,6 +1316,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
   color: var(--muted);
 }
 
+
+/* ---- reading pane ---- */
 /* The reading pane: tabs, each scrolling on its own. */
 .inspector {
   display: flex;
@@ -1300,6 +1342,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 .rtabs { padding: 6px 6px 0; flex: none; }
 .rpanel { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 12px; }
 
+
+/* ---- Why steps ---- */
 /* Why: steps from the user up to the object (or the other readings); under
    each, the tuples and model rules it rests on. The step is what you read;
    the evidence is smaller supporting detail. */
@@ -1428,6 +1472,8 @@ fga-picker .picker-q { flex: 1; font-family: var(--mono); font-size: var(--fs-md
 }
 .fref .fmod::before { content: "· "; }
 
+
+/* ---- text trace ---- */
 /* Text trace: every path the walk evaluated, as a tree. As wide as the
    longest line (never narrower than the pane), so highlights span lines
    that scroll off to the right. */
